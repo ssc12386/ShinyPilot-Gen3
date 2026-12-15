@@ -1,0 +1,9 @@
+{
+  "rng": {
+    "addr": "03005D80"
+  },
+  "player_party": "020244EC",
+  "enemy_party": "02024744",
+  "sb1_ptr": "03005D8C",
+  "sb2_ptr": "03005D90"
+}

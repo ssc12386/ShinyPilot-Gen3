@@ -1,0 +1,1052 @@
+[
+  {
+    "code": "BPGJ",
+    "target": "zapdos",
+    "press": "650F82B5",
+    "offset": 3,
+    "pid": "5A8CEFCE",
+    "ivs": "26/22/29/23/21/12",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "zapdos",
+    "press": "C72D3D38",
+    "offset": 3,
+    "pid": "A5795C60",
+    "ivs": "27/13/16/24/20/24",
+    "shiny": true,
+    "wait": 5772
+  },
+  {
+    "code": "BPGJ",
+    "target": "electrode1",
+    "press": "7B2F3CE3",
+    "offset": 3,
+    "pid": "DD66465A",
+    "ivs": "4/12/11/3/29/14",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "electrode1",
+    "press": "73537EBB",
+    "offset": 3,
+    "pid": "E167187D",
+    "ivs": "8/6/30/1/30/20",
+    "shiny": true,
+    "wait": 20759
+  },
+  {
+    "code": "BPGJ",
+    "target": "electrode2",
+    "press": "4A22653D",
+    "offset": 3,
+    "pid": "8F4A43A0",
+    "ivs": "20/16/29/15/11/5",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "electrode2",
+    "press": "4559DAC8",
+    "offset": 3,
+    "pid": "89FB70E1",
+    "ivs": "12/3/15/30/3/29",
+    "shiny": true,
+    "wait": 957
+  },
+  {
+    "code": "BPGJ",
+    "target": "articuno",
+    "press": "33C2AC54",
+    "offset": 3,
+    "pid": "20F15713",
+    "ivs": "6/31/13/14/22/22",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "articuno",
+    "press": "09E65B94",
+    "offset": 3,
+    "pid": "27FBDEE3",
+    "ivs": "11/1/31/20/8/26",
+    "shiny": true,
+    "wait": 20261
+  },
+  {
+    "code": "BPGJ",
+    "target": "moltres",
+    "press": "E14BDFA7",
+    "offset": 3,
+    "pid": "89444B98",
+    "ivs": "30/24/9/18/6/23",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "moltres",
+    "press": "FE11FFD9",
+    "offset": 3,
+    "pid": "42FABBE5",
+    "ivs": "29/13/22/23/21/31",
+    "shiny": true,
+    "wait": 12824
+  },
+  {
+    "code": "BPGJ",
+    "target": "mewtwo",
+    "press": "CAB89018",
+    "offset": 2,
+    "pid": "E7FE8C78",
+    "ivs": "27/30/26/15/25/8",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "mewtwo",
+    "press": "3C83FCBA",
+    "offset": 2,
+    "pid": "8930702D",
+    "ivs": "3/30/17/31/5/8",
+    "shiny": true,
+    "wait": 4282
+  },
+  {
+    "code": "BPGJ",
+    "target": "hypno",
+    "press": "12085A6D",
+    "offset": 85,
+    "pid": "1523D9E4",
+    "ivs": "20/20/4/0/5/9",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "hypno",
+    "press": "7EB20E54",
+    "offset": 85,
+    "pid": "B7254E3B",
+    "ivs": "28/20/17/21/20/6",
+    "shiny": true,
+    "wait": 9209
+  },
+  {
+    "code": "BPGJ",
+    "target": "deoxys",
+    "press": "4A4E2EAD",
+    "offset": 500,
+    "pid": "08E7CDBE",
+    "ivs": "24/6/26/6/0/5",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "deoxys",
+    "press": "139691DD",
+    "offset": 500,
+    "pid": "9F9C6684",
+    "ivs": "30/0/30/14/19/8",
+    "shiny": true,
+    "wait": 2928
+  },
+  {
+    "code": "BPGJ",
+    "target": "lugia",
+    "press": "24500DF4",
+    "offset": 275,
+    "pid": "959CFA8F",
+    "ivs": "11/9/30/31/21/15",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "lugia",
+    "press": "5280032A",
+    "offset": 275,
+    "pid": "B953404D",
+    "ivs": "9/29/3/25/16/0",
+    "shiny": true,
+    "wait": 5038
+  },
+  {
+    "code": "BPGJ",
+    "target": "hooh",
+    "press": "F3C3B49F",
+    "offset": 377,
+    "pid": "B91870C7",
+    "ivs": "8/17/1/19/16/6",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "hooh",
+    "press": "9555B162",
+    "offset": 377,
+    "pid": "D7BC2EA7",
+    "ivs": "22/14/18/14/7/10",
+    "shiny": true,
+    "wait": 3901
+  },
+  {
+    "code": "BPGJ",
+    "target": "togepi",
+    "press": "1FB8FBC7",
+    "offset": 2,
+    "pid": "FA8B094C",
+    "ivs": "13/10/10/26/31/14",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "togepi",
+    "press": "45CF9122",
+    "offset": 2,
+    "pid": "D045FA61",
+    "ivs": "11/15/3/25/4/27",
+    "shiny": true,
+    "wait": 10165
+  },
+  {
+    "code": "BPGJ",
+    "target": "magikarp",
+    "press": "2E48CDAC",
+    "offset": 4,
+    "pid": "29524C9F",
+    "ivs": "28/19/26/31/26/3",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "magikarp",
+    "press": "35BEE7C6",
+    "offset": 4,
+    "pid": "6A689375",
+    "ivs": "3/29/31/10/20/11",
+    "shiny": true,
+    "wait": 21545
+  },
+  {
+    "code": "BPGJ",
+    "target": "starter_squirtle",
+    "press": "21D927AB",
+    "offset": 2,
+    "pid": "13CC989A",
+    "ivs": "19/13/7/27/8/19",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "starter_squirtle",
+    "press": "502A0938",
+    "offset": 2,
+    "pid": "A65E5F46",
+    "ivs": "22/24/11/7/14/17",
+    "shiny": true,
+    "wait": 3615
+  },
+  {
+    "code": "BPGJ",
+    "target": "hitmonlee",
+    "press": "6272A488",
+    "offset": 5,
+    "pid": "2F821718",
+    "ivs": "29/26/29/3/22/25",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "hitmonlee",
+    "press": "91138BD7",
+    "offset": 5,
+    "pid": "FC000519",
+    "ivs": "12/30/12/2/10/25",
+    "shiny": true,
+    "wait": 13
+  },
+  {
+    "code": "BPGJ",
+    "target": "hitmonchan",
+    "press": "E0E6FF9B",
+    "offset": 5,
+    "pid": "BD3E8E8C",
+    "ivs": "25/0/7/26/8/6",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "hitmonchan",
+    "press": "6C293D60",
+    "offset": 5,
+    "pid": "0059F944",
+    "ivs": "3/12/24/5/29/4",
+    "shiny": true,
+    "wait": 663
+  },
+  {
+    "code": "BPGJ",
+    "target": "lapras",
+    "press": "2442C306",
+    "offset": 2,
+    "pid": "DF0336CB",
+    "ivs": "10/14/8/25/24/11",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "lapras",
+    "press": "3C0D041E",
+    "offset": 2,
+    "pid": "A04D5951",
+    "ivs": "2/27/9/29/30/3",
+    "shiny": true,
+    "wait": 1496
+  },
+  {
+    "code": "BPGJ",
+    "target": "eevee",
+    "press": "D632D5AA",
+    "offset": 3,
+    "pid": "5261B10C",
+    "ivs": "19/7/15/1/1/27",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "eevee",
+    "press": "6FE214EE",
+    "offset": 3,
+    "pid": "70B289AA",
+    "ivs": "23/10/12/25/6/31",
+    "shiny": true,
+    "wait": 17092
+  },
+  {
+    "code": "BPGJ",
+    "target": "snorlax12",
+    "press": "04EF0B2B",
+    "offset": 2,
+    "pid": "591C4FA6",
+    "ivs": "7/11/29/16/29/14",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "snorlax12",
+    "press": "8A0C6BD2",
+    "offset": 2,
+    "pid": "48EDB1F1",
+    "ivs": "29/20/1/31/7/29",
+    "shiny": true,
+    "wait": 2705
+  },
+  {
+    "code": "BPGJ",
+    "target": "snorlax16",
+    "press": "EDE9E2ED",
+    "offset": 2,
+    "pid": "AD5A992D",
+    "ivs": "29/6/19/16/8/20",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "snorlax16",
+    "press": "6EF0E683",
+    "offset": 2,
+    "pid": "431DBA03",
+    "ivs": "1/31/29/24/14/7",
+    "shiny": true,
+    "wait": 1622
+  },
+  {
+    "code": "BPGJ",
+    "target": "prize",
+    "press": "35214214",
+    "offset": 2,
+    "pid": "5D26933F",
+    "ivs": "24/2/31/22/8/10",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "prize",
+    "press": "2C50C098",
+    "offset": 2,
+    "pid": "0629FF31",
+    "ivs": "2/26/30/11/14/11",
+    "shiny": true,
+    "wait": 5476
+  },
+  {
+    "code": "BPGJ",
+    "target": "prize",
+    "press": "A37F799E",
+    "offset": 2,
+    "pid": "0831EB08",
+    "ivs": "20/1/25/15/30/6",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "prize",
+    "press": "BC7C7ADA",
+    "offset": 2,
+    "pid": "0403FD1E",
+    "ivs": "18/28/22/23/17/24",
+    "shiny": true,
+    "wait": 9404
+  },
+  {
+    "code": "BPGJ",
+    "target": "fossil",
+    "press": "AA2393D9",
+    "offset": 2,
+    "pid": "597C6F21",
+    "ivs": "10/6/18/1/24/2",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "fossil",
+    "press": "28D19D1B",
+    "offset": 2,
+    "pid": "AD2E5434",
+    "ivs": "31/26/20/26/5/6",
+    "shiny": true,
+    "wait": 882
+  },
+  {
+    "code": "BPGJ",
+    "target": "fossil",
+    "press": "BBBE645E",
+    "offset": 2,
+    "pid": "DB54E3A9",
+    "ivs": "24/31/15/15/27/0",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "fossil",
+    "press": "02C0D21B",
+    "offset": 2,
+    "pid": "0F5CF640",
+    "ivs": "6/10/23/31/25/20",
+    "shiny": true,
+    "wait": 13907
+  },
+  {
+    "code": "BPGJ",
+    "target": "roamer",
+    "press": "AF0DDACE",
+    "offset": 2,
+    "pid": "55FC1A82",
+    "ivs": "7/29/23/29/11/10",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "roamer",
+    "press": "5C3FA4A0",
+    "offset": 2,
+    "pid": "8056AA76",
+    "ivs": "25/2/22/25/5/6",
+    "shiny": true,
+    "wait": 27834
+  },
+  {
+    "code": "BPGJ",
+    "target": "fossil",
+    "press": "C0DD5BF3",
+    "offset": 2,
+    "pid": "E2B3A420",
+    "ivs": "16/13/10/17/0/14",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPGJ",
+    "target": "fossil",
+    "press": "B1564E79",
+    "offset": 2,
+    "pid": "1E30E72C",
+    "ivs": "30/23/0/27/23/6",
+    "shiny": true,
+    "wait": 886
+  },
+  {
+    "code": "BPRJ",
+    "target": "zapdos",
+    "press": "CD729181",
+    "offset": 3,
+    "pid": "A89C0381",
+    "ivs": "11/4/1/23/4/4",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "zapdos",
+    "press": "9878F426",
+    "offset": 3,
+    "pid": "55A55FBB",
+    "ivs": "19/16/27/25/27/8",
+    "shiny": true,
+    "wait": 671
+  },
+  {
+    "code": "BPRJ",
+    "target": "electrode1",
+    "press": "76A57CAD",
+    "offset": 3,
+    "pid": "968EED95",
+    "ivs": "13/22/16/25/13/30",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "electrode2",
+    "press": "4649DA91",
+    "offset": 3,
+    "pid": "A3856D6C",
+    "ivs": "5/12/12/0/3/24",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "articuno",
+    "press": "A0FAAFFF",
+    "offset": 3,
+    "pid": "2FDC71A0",
+    "ivs": "21/4/5/4/28/5",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "electrode1",
+    "press": "CC3832B6",
+    "offset": 3,
+    "pid": "FC5F06D8",
+    "ivs": "25/8/13/23/5/29",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "electrode1",
+    "press": "0D7F75E7",
+    "offset": 3,
+    "pid": "D211D80F",
+    "ivs": "27/2/3/2/3/15",
+    "shiny": true,
+    "wait": 9672
+  },
+  {
+    "code": "BPRJ",
+    "target": "zapdos",
+    "press": "71412360",
+    "offset": 3,
+    "pid": "3C1A1BD0",
+    "ivs": "13/5/13/27/29/3",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "zapdos",
+    "press": "6572B978",
+    "offset": 3,
+    "pid": "CB3AC121",
+    "ivs": "10/28/21/23/26/29",
+    "shiny": true,
+    "wait": 13568
+  },
+  {
+    "code": "BPRJ",
+    "target": "electrode2",
+    "press": "7A93C53C",
+    "offset": 3,
+    "pid": "71AD0BC1",
+    "ivs": "30/0/18/24/9/6",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "electrode2",
+    "press": "A36A7D17",
+    "offset": 3,
+    "pid": "3A47305B",
+    "ivs": "7/21/30/17/14/11",
+    "shiny": true,
+    "wait": 11239
+  },
+  {
+    "code": "BPRJ",
+    "target": "articuno",
+    "press": "FBD7426F",
+    "offset": 3,
+    "pid": "C80B758B",
+    "ivs": "3/25/4/27/22/30",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "articuno",
+    "press": "FAB3FB55",
+    "offset": 3,
+    "pid": "014A0B51",
+    "ivs": "17/18/28/26/27/31",
+    "shiny": true,
+    "wait": 2992
+  },
+  {
+    "code": "BPRJ",
+    "target": "moltres",
+    "press": "3FDB4690",
+    "offset": 3,
+    "pid": "01EABEA1",
+    "ivs": "15/30/21/21/20/30",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "moltres",
+    "press": "975EE618",
+    "offset": 3,
+    "pid": "0DAD07B4",
+    "ivs": "12/23/24/1/5/17",
+    "shiny": true,
+    "wait": 25950
+  },
+  {
+    "code": "BPRJ",
+    "target": "mewtwo",
+    "press": "FE628868",
+    "offset": 2,
+    "pid": "DA572510",
+    "ivs": "2/28/8/18/15/30",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "mewtwo",
+    "press": "9CBC17C2",
+    "offset": 2,
+    "pid": "D483DE9A",
+    "ivs": "4/6/21/20/4/10",
+    "shiny": true,
+    "wait": 3378
+  },
+  {
+    "code": "BPRJ",
+    "target": "hypno",
+    "press": "3F6EE7EB",
+    "offset": 85,
+    "pid": "6FE9FA3F",
+    "ivs": "16/31/17/20/1/11",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "hypno",
+    "press": "CE4F4AFE",
+    "offset": 85,
+    "pid": "FBF7F1E9",
+    "ivs": "19/30/31/31/22/2",
+    "shiny": true,
+    "wait": 15165
+  },
+  {
+    "code": "BPRJ",
+    "target": "lugia",
+    "press": "47E61137",
+    "offset": 275,
+    "pid": "C3B43473",
+    "ivs": "28/31/4/13/8/2",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "lugia",
+    "press": "5CF9F1CB",
+    "offset": 275,
+    "pid": "C7E7CDFD",
+    "ivs": "13/0/11/23/22/27",
+    "shiny": true,
+    "wait": 836
+  },
+  {
+    "code": "BPRJ",
+    "target": "hooh",
+    "press": "4ACC5FC3",
+    "offset": 377,
+    "pid": "82D515EA",
+    "ivs": "29/5/20/20/27/24",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "hooh",
+    "press": "C86159B8",
+    "offset": 377,
+    "pid": "A0ADAAB4",
+    "ivs": "2/7/1/31/3/25",
+    "shiny": true,
+    "wait": 3367
+  },
+  {
+    "code": "BPRJ",
+    "target": "magikarp",
+    "press": "7B320DF9",
+    "offset": 4,
+    "pid": "F63759B6",
+    "ivs": "20/14/30/19/18/16",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "magikarp",
+    "press": "4A546F45",
+    "offset": 4,
+    "pid": "5F095511",
+    "ivs": "8/30/20/25/24/28",
+    "shiny": true,
+    "wait": 8766
+  },
+  {
+    "code": "BPRJ",
+    "target": "hitmonlee",
+    "press": "0E94075E",
+    "offset": 5,
+    "pid": "67832E10",
+    "ivs": "1/12/6/15/6/18",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "hitmonlee",
+    "press": "50CC0647",
+    "offset": 5,
+    "pid": "B37DB964",
+    "ivs": "11/31/23/10/21/3",
+    "shiny": true,
+    "wait": 4303
+  },
+  {
+    "code": "BPRJ",
+    "target": "hitmonchan",
+    "press": "56FE1435",
+    "offset": 5,
+    "pid": "0942E558",
+    "ivs": "23/23/15/8/8/11",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "hitmonchan",
+    "press": "58FDF32B",
+    "offset": 5,
+    "pid": "23792965",
+    "ivs": "9/4/18/26/23/22",
+    "shiny": true,
+    "wait": 12918
+  },
+  {
+    "code": "BPRJ",
+    "target": "lapras",
+    "press": "7AA8B0F7",
+    "offset": 2,
+    "pid": "CE79D646",
+    "ivs": "16/20/16/18/11/8",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "lapras",
+    "press": "D7863B5F",
+    "offset": 2,
+    "pid": "CF48C555",
+    "ivs": "16/13/13/9/29/13",
+    "shiny": true,
+    "wait": 7816
+  },
+  {
+    "code": "BPRJ",
+    "target": "eevee",
+    "press": "9F44E9BB",
+    "offset": 3,
+    "pid": "8B05499A",
+    "ivs": "22/15/13/4/16/28",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "eevee",
+    "press": "0352F09B",
+    "offset": 3,
+    "pid": "472C4D31",
+    "ivs": "17/3/21/11/19/29",
+    "shiny": true,
+    "wait": 8288
+  },
+  {
+    "code": "BPRJ",
+    "target": "snorlax12",
+    "press": "3ACC0C60",
+    "offset": 2,
+    "pid": "DDA1C8AC",
+    "ivs": "28/5/23/15/11/25",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "snorlax12",
+    "press": "A298E64A",
+    "offset": 2,
+    "pid": "09D203CC",
+    "ivs": "0/0/4/10/25/31",
+    "shiny": true,
+    "wait": 898
+  },
+  {
+    "code": "BPRJ",
+    "target": "snorlax16",
+    "press": "C52CC577",
+    "offset": 2,
+    "pid": "C26A8737",
+    "ivs": "13/18/3/13/10/24",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "snorlax16",
+    "press": "3B3D24ED",
+    "offset": 2,
+    "pid": "A99FA383",
+    "ivs": "3/18/9/27/22/30",
+    "shiny": true,
+    "wait": 27718
+  },
+  {
+    "code": "BPRJ",
+    "target": "prize",
+    "press": "60F88FFF",
+    "offset": 2,
+    "pid": "639B3B71",
+    "ivs": "27/18/13/13/6/4",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "prize",
+    "press": "5F089905",
+    "offset": 2,
+    "pid": "014A0B56",
+    "ivs": "29/11/28/11/23/22",
+    "shiny": true,
+    "wait": 2006
+  },
+  {
+    "code": "BPRJ",
+    "target": "prize",
+    "press": "F6FA753B",
+    "offset": 2,
+    "pid": "71DC9D6C",
+    "ivs": "3/0/15/15/6/19",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "prize",
+    "press": "095D5B04",
+    "offset": 2,
+    "pid": "FB22F13D",
+    "ivs": "30/4/29/31/14/24",
+    "shiny": true,
+    "wait": 9787
+  },
+  {
+    "code": "BPRJ",
+    "target": "fossil",
+    "press": "63FD941F",
+    "offset": 2,
+    "pid": "ECBD10A4",
+    "ivs": "22/30/19/11/10/12",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "fossil",
+    "press": "B0AE0B70",
+    "offset": 2,
+    "pid": "A98CA395",
+    "ivs": "2/3/7/17/1/24",
+    "shiny": true,
+    "wait": 5619
+  },
+  {
+    "code": "BPRJ",
+    "target": "fossil",
+    "press": "C9AF16ED",
+    "offset": 2,
+    "pid": "523E31CB",
+    "ivs": "26/11/21/12/6/16",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "fossil",
+    "press": "A5E1C494",
+    "offset": 2,
+    "pid": "69AC63B1",
+    "ivs": "11/11/4/3/24/3",
+    "shiny": true,
+    "wait": 1977
+  },
+  {
+    "code": "BPRJ",
+    "target": "fossil",
+    "press": "92F30A42",
+    "offset": 2,
+    "pid": "1F77B609",
+    "ivs": "16/20/29/3/8/6",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "fossil",
+    "press": "DFB86617",
+    "offset": 2,
+    "pid": "4E1F4405",
+    "ivs": "0/27/2/4/22/29",
+    "shiny": true,
+    "wait": 57787
+  },
+  {
+    "code": "BPRJ",
+    "target": "roamer",
+    "press": "DD22C827",
+    "offset": 2,
+    "pid": "15357210",
+    "ivs": "29/10/13/17/28/10",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "roamer",
+    "press": "8C2CB846",
+    "offset": 2,
+    "pid": "15B73F90",
+    "ivs": "3/22/11/24/30/19",
+    "shiny": true,
+    "wait": 1529
+  },
+  {
+    "code": "BPRJ",
+    "target": "togepi",
+    "press": "0FB83E01",
+    "offset": 2,
+    "pid": "05B583BA",
+    "ivs": "26/1/2/15/25/15",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "togepi",
+    "press": "9E7B91F4",
+    "offset": 2,
+    "pid": "49056322",
+    "ivs": "20/9/22/10/4/7",
+    "shiny": true,
+    "wait": 11061
+  },
+  {
+    "code": "BPRJ",
+    "target": "deoxys",
+    "press": "B6726942",
+    "offset": 500,
+    "pid": "A4EBEA6A",
+    "ivs": "30/21/17/19/30/28",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "deoxys",
+    "press": "E612368D",
+    "offset": 500,
+    "pid": "B359B943",
+    "ivs": "19/17/5/22/19/26",
+    "shiny": true,
+    "wait": 5377
+  },
+  {
+    "code": "BPRJ",
+    "target": "starter_charmander",
+    "press": "0E75457D",
+    "offset": 2,
+    "pid": "2BE1186C",
+    "ivs": "28/18/27/31/2/6",
+    "shiny": false,
+    "wait": 0
+  },
+  {
+    "code": "BPRJ",
+    "target": "starter_charmander",
+    "press": "58D390ED",
+    "offset": 2,
+    "pid": "C831C22D",
+    "ivs": "27/11/27/12/4/1",
+    "shiny": true,
+    "wait": 2736
+  }
+]
