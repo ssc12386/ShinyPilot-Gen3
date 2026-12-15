@@ -1,0 +1,69 @@
+Shiny Pilot 0.0.5  |  English instructions
+Japanese and US games. No activation code. Personal non-commercial use only.
+Supply your own game and emulator files.
+
+
+Copy the .gba game file into the correct work folder first. Then use Import save to select a .sav file. This build has no Import game button. You add games through Windows File Explorer.
+
+1. Set up your game and emulator
+----------------------------------------
+
+1. Install Python 3.12 with Tkinter on Windows. Extract the entire ZIP. Open the folder containing Start-JP.cmd and Start-US.cmd. All paths below start in this folder.
+2. Choose jp for a Japanese game or us for a US game. The interface language is a separate setting. If the app starts in Chinese, select English in the language menu at the top and accept the restart prompt.
+3. Use a Lua-enabled copy of VBA-RR v24. The tested build is svn480-LRC4. Copy vba-rr.exe, lua5.1.dll and lua51.dll into jp\emulator\vba-rr\ or us\emulator\vba-rr\. Use a separate copy for Shiny Pilot because it writes settings and saves in this directory.
+4. Turn on file name extensions in File Explorer. Make a copy of your own game file, rename it and put it at the path shown below. You only need the game you want to play. Use the supported v1.0 revision for US games.
+
+If a folder is missing, create it yourself or run the matching launcher once. The launcher creates the folders automatically. If it reports missing files, choose No, copy the files into place and launch it again.
+
+Ruby
+  JP  jp\work\ruby_jp.gba
+  US  us\work\ruby_us.gba
+
+Sapphire
+  JP  jp\work\sapphire_jp.gba
+  US  us\work\sapphire_us.gba
+
+Emerald
+  JP  jp\work\emerald_jp.gba
+  US  us\work\emerald_us.gba
+
+FireRed
+  JP  jp\work\firered_jp.gba
+  US  us\work\firered_us.gba
+
+LeafGreen
+  JP  jp\work\leafgreen_jp.gba
+  US  us\work\leafgreen_us.gba
+
+For example, rename your copy of Japanese Emerald to emerald_jp.gba, place it in jp\work\ and double-click Start-JP.cmd. For US Emerald, use us\work\emerald_us.gba and Start-US.cmd. Renaming a file cannot change its region or revision.
+
+2. Load a save and start a hunt
+----------------------------------------
+
+1. Back up your original .sav. Open the tab for your hunt and select the game at the top right. Check the game again whenever you switch tabs. Click Import save, choose the matching .sav, then click Open game / set up by hand. Continue your game in the emulator.
+2. Follow the setup for your mode below. Leave the game on that screen, switch back to Shiny Pilot and click Read current position.
+   - Wild shiny · Sweet Scent — Stand where wild encounters are possible. Open the party menu and highlight Sweet Scent without pressing A.
+   - Wild shiny · Fishing — Register the rod to SELECT, close the menus and face the water. Do not cast yet. When hunting Feebas on Route 119, try another water tile and read again if the log identifies a regular fishing spot.
+   - Static shiny — Open All targets & how-to and double-click a target for positioning instructions. For roaming Latias or Latios in Emerald, leave Mom’s question about the color on TV open with both Red and Blue visible. Let the tool choose the color.
+   - Breeding — Leave two compatible parents at the Day Care and keep at least one party slot free. Open Breeding guide & positions and follow the instructions for your game and egg stage.
+3. Set your target and filters. Tick Shiny only if desired. After changing filters, click Filter again. Select a row in the predictions and click Hunt selected target. Leave the emulator alone while the tool runs.
+4. In Emerald, if you start before the egg is generated, select a generation target first. When the pickup predictions appear, select a second target. For other hunts, follow the log and catch or receive your Pokémon when prompted.
+
+Trainer ID starts a new game. Skip the save import. On the Trainer ID tab, set the target IDs, player name and gender, then click Start. Once verification finishes, find the new save in jp\output\ or us\output\.
+
+3. Keep your progress
+----------------------------------------
+
+After catching or receiving your Pokémon, save from the in-game menu. Wait for saving to finish, then close the emulator. Before reopening the game or importing another save, copy the updated .sav to a separate folder outside Shiny Pilot and give it a new name. This source build has no separate Export save button.
+
+- Wild and static hunts — Open jp\emulator\vba-rr\battery\ or us\emulator\vba-rr\battery\. For US Emerald, copy emerald_us.sav.
+- Breeding — In jp\egg_sessions\ or us\egg_sessions\, open the folder for your session, then vba-rr\battery\. Find the .sav matching your game and check the modification time. The session’s input.sav contains the original imported progress.
+
+Next time, import the copy you just saved and read your position again. An emulator save state (.sgm) cannot be used as a .sav file.
+
+4. If your game is missing
+----------------------------------------
+
+- Check that the launcher, folder and game region match. Extract compressed files first and make sure the file name ends in exactly one .gba.
+- If emulator files are missing, check that all three files are directly inside the vba-rr folder, with no extra subfolder.
+- Open PowerShell in the extracted folder. Run py -3 run.py jp --check for Japanese games or py -3 run.py us --check for US games. If py is unavailable, replace py -3 with python. After the file check passes, open a game to test the emulator connection.
