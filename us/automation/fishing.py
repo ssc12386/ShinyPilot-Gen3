@@ -241,6 +241,45 @@ class FishingRunner(SweetScentRunner):
         p.fish = FM.FishResult(True, seed, delay)
         return p
 
+    def _calibrate119_group(self, trace, table, lead, low):
+        # An offset can have a long PID loop even when its neighbours do not.
+        # Keep separate evidence so an uncertain trial never earns a match or
+        # eliminates the right offset just because its PID/IVs were interrupted.
+        candidates = {d: [] for d in (range(3, 20) if low else (4,))}
+        special = None
+        for w in range(2, len(trace) - 6):
+            press = trace[w]
+            if not self._steady119(trace, w) or self._low119(press) != low:
+                continue
+            m = self._confirm119(press, w)
+            if not m or (m["tid"], m["sid"]) != (self.tid, self.sid):
+                break
+            if special is None:
+                special = low and m["species"] == 328
+            if (m["species"] == 328) != special:
+                break
+
+            for delay in list(candidates):
+                pred = self._predict119(press, table, lead, delay, special)
+                if not pred.reliable:
+                    # Slot and level are determined before the PID loop.
+                    if (pred.species, pred.level) != (m["species"], m["level"]):
+                        del candidates[delay]
+                    continue
+                if not FM.matches(pred, m, self.tid, self.sid):
+                    del candidates[delay]
+                    continue
+                candidates[delay].append(dict(delay=w, press_seed=f"{press:08X}", species=m["species"],
+                                              level=m["level"], pid=f"{m['pid']:08X}",
+                                              ivs=fmt_ivs(m["ivs"]), result="hooked"))
+            if not candidates:
+                break
+            if len(candidates) == 1:
+                offset, trials = next(iter(candidates.items()))
+                if len(trials) >= 3:
+                    return offset, trials, special
+        raise RuntimeError(L("119号道路上钩后实测与预测不一致，已停止。请重新读取当前位置。", "Route 119 encounter check failed. Read the current position again."))
+
     def _calibrate119(self, table, lead):
         say(L("[校准] 119号道路：自动试钓，等待鱼上钩…", "[Calibration] Route 119: waiting for a bite…"))
         for delay in range(1, 7 * CAL_MAX, 7):
@@ -250,32 +289,10 @@ class FishingRunner(SweetScentRunner):
         else:
             raise RuntimeError(L("连续试钓未上钩，请重新读取当前位置。", "No bite. Read the current position again."))
         trace = self._trace119(180)
-        rows = []
-        offsets = []
-        special = False
-        for low in (False, True):
-            fits = set(range(3, 20)) if low else {4}
-            count = 0
-            for w in range(2, len(trace)-6):
-                if not self._steady119(trace, w) or self._low119(trace[w]) != low:
-                    continue
-                m = self._confirm119(trace[w], w)
-                if not m or (m["tid"], m["sid"]) != (self.tid, self.sid):
-                    fits.clear()
-                    break
-                if low and count == 0:
-                    special = m["species"] == 328
-                fits = {d for d in fits if FM.matches(self._predict119(trace[w], table, lead, d, special), m, self.tid, self.sid)}
-                if not fits:
-                    break
-                rows.append(dict(delay=w, press_seed=f"{trace[w]:08X}", species=m["species"],
-                                 level=m["level"], pid=f"{m['pid']:08X}", ivs=fmt_ivs(m["ivs"]), result="hooked"))
-                count += 1
-                if count >= 3 and len(fits) == 1:
-                    break
-            if count < 3 or len(fits) != 1:
-                raise RuntimeError(L("119号道路上钩后实测与预测不一致，已停止。请重新读取当前位置。", "Route 119 encounter check failed. Read the current position again."))
-            offsets.append(fits.pop())
+        high_offset, high_trials, _ = self._calibrate119_group(trace, table, lead, False)
+        low_offset, low_trials, special = self._calibrate119_group(trace, table, lead, True)
+        offsets = [high_offset, low_offset]
+        rows = high_trials + low_trials
         f = self.cfg["fishing"]
         info = dict(delay=delay, seed=seed, offsets=offsets, special=special)
         f["hook119"] = info
@@ -287,7 +304,7 @@ class FishingRunner(SweetScentRunner):
         self.cfg["calibration"] = cal
         md.save_cfg(self.rom.code, self.cfg)
         self.log.write("calibration", **cal)
-        say(L(f"[校准] 119号道路：上钩后 {len(rows)} 次实测全部吻合。", f"[Calibration] Route 119: all {len(rows)} encounters matched.") +
+        say(L(f"[校准] 119号道路：上钩后 {len(rows)} 次实测全部吻合。", f"[Calibration] Route 119: all {len(rows)} encounters matched. ") +
             (L("当前水格可钓到丑丑鱼。", "Feebas tile confirmed.") if special else L("当前水格为普通钓点。", "Regular fishing tile.")))
         return cal
 

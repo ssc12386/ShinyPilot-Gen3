@@ -137,7 +137,8 @@ def keyboard_pages(code="BPRJ"):
     if code not in _layouts:
         import json
         path = os.path.join(ROOT, "config", f"keyboard_{code}.json")
-        doc = json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as source:
+            doc = json.load(source)
         pages = {}
         for p in PAGES:
             rows = [[CODECHAR.get(int(c, 16)) if c else None for c in row] for row in doc[p]]
@@ -878,7 +879,7 @@ class TidSidRunner:
             self.save_game()
             path = self.verify_save(t, s, name, out_dir, rival_name)
             elapsed = int(time.time() - self.t0)
-            self.status(phase=L("完成", "Done"), tid=t, sid=s, tries=stats["tries"], elapsed=elapsed, result=L("成功", "Success"))
+            self.status(phase=L("完成", "Done"), tid=t, sid=s, tries=stats["tries"], elapsed=elapsed, result=L("成功", "Success"), save_name=os.path.basename(path))
             self.say(L(f"[完成] 刷取成功：{name}  表ID {t:05d}  里ID {s:05d}；用时 {elapsed // 60} 分 {elapsed % 60} 秒", f"[Done] Success: {name}  TID {t:05d}  SID {s:05d}; took {elapsed // 60} min {elapsed % 60} s"))
             self.say(L(f"[完成] 存档：{path}", f"[Done] Save: {path}"))
             self.record("done", tid=t, sid=s, file=path, elapsed=elapsed)

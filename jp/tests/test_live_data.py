@@ -56,16 +56,18 @@ class TestLiveEncounters(unittest.TestCase):
             self.skipTest("No local calibration trials")
         if cal.get("method") == "fish":
             self.skipTest("last calibration was a fishing spot (tests/test_fishing.py)")
-        hits = 0
+        from rng.lead import from_cfg
+        lead = from_cfg(cal.get("lead"))
+        self.assertTrue(cal["trials"])
         for row in cal["trials"]:
-            # Recorded Emerald trials can use 261 or 262 advances. Replay
-            # each recorded trial's measured offset, not the modal offset.
-            p = predict(advance(int(row["press_seed"], 16), row.get("offset", cal["offset"])), TID, SID)
-            if f"{p.pid:08X}" == row["pid"]:
-                hits += 1
-                if p.reliable:
-                    self.assertIn(row["ivs"], [fmt_ivs(v.ivs) for v in p.variants])
-        self.assertEqual(hits, len(cal["trials"]))
+            with self.subTest(seed=row["press_seed"]):
+                offset = row.get("offset", cal["offset"])
+                self.assertIsInstance(offset, int)
+                pred = predict(advance(int(row["press_seed"], 16), offset), TID, SID, lead=lead)
+                # A boundary trial can generate the second interrupt variant.
+                # The *same* variant must account for both the PID and all six IVs.
+                self.assertIn((row["pid"], row["ivs"]),
+                              [(f"{v.pid:08X}", fmt_ivs(v.ivs)) for v in pred.variants])
 
 
 if __name__ == "__main__":

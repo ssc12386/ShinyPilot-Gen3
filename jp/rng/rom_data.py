@@ -50,7 +50,8 @@ def _ptr(rom, off):
 
 class RomData:
     def __init__(self, path):
-        self.rom = open(path, "rb").read()
+        with open(path, "rb") as source:
+            self.rom = source.read()
         self.code = self.rom[0xAC:0xB0].decode("ascii", "replace")
         self.version = self.rom[0xBC]
         self.base_stats = self._find_base_stats()

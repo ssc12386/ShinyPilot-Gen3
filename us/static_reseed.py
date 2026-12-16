@@ -66,8 +66,14 @@ def puzzle(r):
 
 def position(r, original, direction):
     p=player(r)
-    if list(p["map"])!=list(original["map"]) or tuple(r.trainer())!=(original["tid"],original["sid"]):
-        raise RuntimeError(L("重启读档后地图或训练家不符。请在目标前游戏内保存，再重新读取。","Map or trainer changed. Save in game at the target and read again."))
+    # The player object can retain Littleroot's map even after saving on Route 101.
+    # Use the same live location as identify(), while still checking the save and target.
+    if tuple(r.trainer()) != (original["tid"], original["sid"]):
+        raise RuntimeError(L("重启后训练家 ID 与读取时不同。请确认使用的是同一份游戏存档。",
+                             "The trainer IDs changed after restart. Check that you loaded the same save."))
+    if r.current_map() != tuple(original["map"]):
+        raise RuntimeError(L("重启后回到了其他地图。请在目标旁用游戏菜单保存，再读取当前位置。",
+                             "The game loaded a different map. Save in game by the target and read the position again."))
     if original["target"]=="deoxys" and (p["x"],p["y"])==(15,13) and any(o["local"]==1 and (o["x"],o["y"])==(15,12) for o in r.objects()):
         puzzle(r)
     else:
@@ -75,7 +81,7 @@ def position(r, original, direction):
             raise RuntimeError(L("游戏存档与站位不同。请在目标前游戏内保存，再读取当前位置。","Saved position differs. Save in game at the target, then read again."))
         face(r,direction)
     target,me=r.identify()
-    if target["key"]!=original["target"] or (target["key"]=="deoxys" and not any(o["local"]==1 and (o["x"],o["y"])==(15,10) for o in r.objects())):
+    if tuple(me["map"]) != tuple(original["map"]) or target["key"]!=original["target"] or (target["key"]=="deoxys" and not any(o["local"]==1 and (o["x"],o["y"])==(15,10) for o in r.objects())):
         raise RuntimeError(L("重启后目标不一致，已停止。","Target changed after restart. Stopped."))
 
 def repeat(r,a,boot,search):

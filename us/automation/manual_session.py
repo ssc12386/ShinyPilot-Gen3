@@ -114,7 +114,7 @@ def capture_current(rom, code, slot=2, hint=L('请先点“打开游戏 / 手动
                     close_menus=False):
     from main import VBA
     from emulator.controller import Controller, IPC
-    from emulator.launcher import VbaProcess, _windows, u
+    from emulator.launcher import VbaProcess, _main_window
     try:
         with open(SESSION, encoding='utf-8') as f:
             session = json.load(f)
@@ -130,13 +130,13 @@ def capture_current(rom, code, slot=2, hint=L('请先点“打开游戏 / 手动
     path = process_path(pid)
     if not path or canonical_path(path) != canonical_path(VBA):
         raise RuntimeError(L('手动游戏窗口已关闭，请重新打开游戏。', 'The manual game window was closed; open the game again.'))
-    mains = [h for h in _windows(pid) if u.GetMenu(h)]
-    if not mains:
+    main = _main_window(pid)
+    if not main:
         raise RuntimeError(L('找不到手动游戏窗口。', 'The manual game window cannot be found.'))
     c = Controller(timeout=900)
     c.reset_ipc()
     v = VbaProcess(VBA, rom, ROOT)
-    v.main = mains[0]
+    v.main = main
     class ExistingProcess:
         pass
     v.proc = ExistingProcess()

@@ -460,6 +460,38 @@ def iter_targets(schedule, check_seed, offset, min_wait, max_wait, crit, tid, si
             progress(w, max_wait)
 
 
+def retry_frame(check, sched, wait, attempted, seen, press, offset, mon):
+    """Find a nearby press that compensates for the *total* observed drift.
+
+    An idle frame need not consume one RNG call. Measure against the scheduled
+    seed of this attempt, then look up the adjusted seed on the original trace.
+    Require both the PID and the six IVs to corroborate the offset.
+    """
+    def seed_at(frame):
+        return advance(check, frame) if sched is None else sched[frame]
+
+    delta = distance(seed_at(attempted), press)
+    if delta >= 1 << 31:
+        delta -= 1 << 32
+    if abs(delta) > 8:
+        return None
+    actual = (mon["pid"], mon["ivs"])
+    matches = [d for d in range(-8, 9) if offset+d >= 0
+               and method1(advance(press, offset+d)) == actual]
+    if len(matches) != 1:
+        return None
+    drift = delta + matches[0]
+    if not 0 < abs(drift) <= 12:
+        return None
+    adjusted = advance(seed_at(wait), -drift)
+    end = wait+13 if sched is None else min(len(sched), wait+13)
+    options = [n for n in range(max(0, wait-12), end)
+               if n not in seen and seed_at(n) == adjusted]
+    if options:
+        return min(options, key=lambda n: abs(n-wait)), drift, delta
+    return None
+
+
 class StaticRunner:
     def __init__(self, rom_path, ctrl):
         from rng.rom_data import RomData
@@ -467,7 +499,7 @@ class StaticRunner:
         self.rom = RomData(rom_path)
         self.code = self.rom.code
         if self.code not in CODES:
-            raise RuntimeError(L("定点刷闪目前只支持日版的红宝石、蓝宝石、绿宝石、火红、叶绿。", "Static shiny hunting currently supports only the JP Ruby, Sapphire, Emerald, FireRed and LeafGreen."))
+            raise RuntimeError(L("定点刷闪目前只支持美版的红宝石、蓝宝石、绿宝石、火红、叶绿。", "Static shiny hunting currently supports only the US Ruby, Sapphire, Emerald, FireRed and LeafGreen."))
         self.ram = RAMS[self.code]
         self.c = ctrl
         self.cfg = load_cfg(self.code)
@@ -481,6 +513,10 @@ class StaticRunner:
     def sb(self, n):
         fixed = self.ram.get(f"sb{n}")
         return fixed if fixed else self.u32(self.ram[f"sb{n}_ptr"])
+
+    def current_map(self):
+        """SaveBlock1.location follows map connections, even after saving and resetting."""
+        return tuple(self.c.read(self.sb(1) + 4, 2))
 
     def trainer(self):
         return struct.unpack("<HH", self.c.read(self.sb(2) + 0x0A, 4))
@@ -622,7 +658,7 @@ class StaticRunner:
         # stale while x/y are already in the new map's frame. The current
         # map is SaveBlock1.location (WarpData at +4: s8 group, s8 num),
         # updated on every warp and connection transition.
-        g, n = self.c.read(self.sb(1) + 4, 2)
+        g, n = self.current_map()
         # Location first, then the maps the loaded objects were spawned on:
         # seen once (Emerald, Littleroot -> Route 101 during the Birch scene)
         # location still said Littleroot while x/y and the bag already
@@ -860,18 +896,19 @@ class StaticRunner:
         check = int(self.c.chain(f"LOAD {SLOT_CHECK}", "SEED")[1]["seed"], 16)
         cache = os.path.join(ROOT, "work", f"static_{self.code}_{check:08X}.bin")
         seeds = []
-        if os.path.exists(cache) and not getattr(self,"segment_capture",False):
-            with open(cache, "rb") as f:
-                raw = f.read()
-            seeds = list(struct.unpack("<%dI" % (len(raw) // 4), raw))
+        # A reset may produce the same seed on a different map or menu.
+        # Offline filtering reuses this trace, but each live capture must measure its own.
         if not overworld:
-            if len(seeds) < 3001:
-                seeds = self._trace(3000, cache)
-            if all(distance(a, b) == 1 for a, b in zip(seeds[:3001], seeds[1:3001])):
+            seeds = self._trace(3000, cache)
+            if seeds[0] != check:
+                raise RuntimeError(L("检查点的起始种子已变化，请重新读取当前位置。", "Checkpoint seed changed. Read the position again."))
+            if all(next_state(a) == b for a, b in zip(seeds, seeds[1:])):
                 return check, None
         if len(seeds) < frames + 1:
             say(L(f"[搜索] 录制检查点之后 {frames} 帧的真实种子序列（大地图上 NPC 偶尔多用随机数；只需一次，会缓存）…", f"[Search] Recording the real seed sequence for {frames} frames after the checkpoint (NPCs on the map sometimes use extra random numbers; only once, cached)…"))
             seeds = self._trace(frames, cache)
+        if seeds[0] != check:
+            raise RuntimeError(L("帧记录与检查点不一致，请重新读取当前位置。", "Frame trace differs from the checkpoint. Read the position again."))
         return check, seeds
 
     def _trace(self, frames, cache):
@@ -880,15 +917,36 @@ class StaticRunner:
         self.c.chain(f"LOAD {SLOT_CHECK}", f"TRACEFILE {frames} {tmp}", "MSAVE trace005", timeout=120 + frames / 40, fast=frames > 3000)
         with open(tmp, "rb") as f:
             raw = f.read()
-        with open(cache, "wb") as f:
+        if len(raw) != 4*(frames+1):
+            raise RuntimeError(L("定点帧记录不完整，请重新读取当前位置。", "Incomplete frame trace. Read the position again."))
+        with open(cache+".tmp", "wb") as f:
             f.write(raw)
-        return list(struct.unpack("<%dI" % (len(raw) // 4), raw))
+        os.replace(cache+".tmp", cache)
+        return list(struct.unpack("<%dI" % (frames+1), raw))
 
-    def trial(self, t, wait, watch):
+    def trial(self, t, wait, watch, anchor=None):
         key = (self.cfg.get("press_key") or t.get("press", "A")) if self.cfg.get("check_step", 0) == 0 else "A"
-        cmds = [f"LOAD {SLOT_CHECK}"] + ([f"IDLE {wait}"] if wait else []) + \
-               ["SEED", f"INPUTS {key}:{self.hold(key)}", f"WATCH {watch:08X} 100 3000 10"]
-        r = self.c.chain(*cmds, timeout=120 + wait / 40, fast=wait > 3000)
+        # Keep one state just before the final press. Its lifetime is one execute()
+        # call and it works even with disk checkpoints disabled or unavailable.
+        if anchor:
+            remaining = wait - anchor["frame"]
+            if not 0 <= remaining <= 64:
+                raise RuntimeError(L("校正帧超出范围，请重新读取。", "Retry frame outside the checkpoint window. Read again."))
+            cmds = ["MLOAD static_tail", f"IDLE {remaining}"]
+            duration = remaining
+        elif anchor is not None and wait >= 1000:
+            cmds = [f"LOAD {SLOT_CHECK}", f"IDLE {wait-32}", "SEED", "MSAVE static_tail", "IDLE 32"]
+            duration = wait
+        else:
+            cmds = [f"LOAD {SLOT_CHECK}"] + ([f"IDLE {wait}"] if wait else [])
+            duration = wait
+        cmds.extend(["SEED", f"INPUTS {key}:{self.hold(key)}", f"WATCH {watch:08X} 100 3000 10"])
+        r = self.c.chain(*cmds, timeout=120 + duration / 40, fast=duration > 3000)
+        if anchor:
+            if r[0]["seed"] != anchor["seed"]:
+                raise RuntimeError(L("校正用的即时存档已变化，请重新读取。", "Retry checkpoint changed. Read the position again."))
+        elif anchor is not None and wait >= 1000:
+            anchor.update(frame=wait-32, seed=r[2]["seed"])
         raw = bytes.fromhex(r[-1]["data"])
         if t["kind"] == "roamer":
             ivw, pid, species = struct.unpack_from("<IIH", raw, 0)
@@ -1052,7 +1110,9 @@ class StaticRunner:
         cache = os.path.join(ROOT, "work", f"static_{self.code}_{self.cfg['check_seed']}.bin")
         with open(cache, "rb") as f:
             raw = f.read()
-        return list(struct.unpack("<%dI" % (len(raw) // 4), raw))
+        if len(raw) != 4*self.cfg["sched_len"] or not raw or int.from_bytes(raw[:4], "little") != int(self.cfg["check_seed"], 16):
+            raise RuntimeError(L("定点帧记录与当前位置不符，请重新读取。", "Inconsistent frame trace. Read the position again."))
+        return list(struct.unpack("<%dI" % self.cfg["sched_len"], raw))
 
     def targets(self, crit, max_wait, limit=0, progress=None):
         cfg = self.cfg
@@ -1084,57 +1144,70 @@ class StaticRunner:
         check = int(self.c.chain(f"LOAD {SLOT_CHECK}", "SEED")[1]["seed"], 16)
         if f"{check:08X}" != cfg["check_seed"]:
             raise RuntimeError(L("检查点存档与列表不一致，请刷新后重新选择。", "The checkpoint save differs from the list; refresh and pick again."))
+        if self.trainer() != (cfg["tid"], cfg["sid"]):
+            raise RuntimeError(L("检查点的训练家 ID 已变化，请重新读取当前位置。", "Trainer IDs changed. Read the position again."))
         sched = self._sched()
+        if wait < 0 or (sched is not None and wait >= len(sched)):
+            raise RuntimeError(L("目标帧超出记录范围，请重新读取当前位置。", "The target frame is outside the recorded range. Read the position again."))
         expect = sched[wait] if sched is not None else advance(check, wait)
         pid, ivs = method1(advance(expect, cfg["calibration"]["offset"]))
         say(L(f"[目标] {t['name']}：等待 {wait} 帧 → 按键种子 {expect:08X} → 预测 "
             f"{self.describe(pid, ivs, cfg['species'], cfg['level'])}", f"[Target] {t['name']}: wait {wait} frames → press seed {expect:08X} → predicted {self.describe(pid, ivs, cfg['species'], cfg['level'])}"))
         corrected_wait = wait
-        expected_now = expect
         seen = {wait}
+        anchor = {}
         for retry in range(3):
-            press, m, _ = self.trial(t, corrected_wait, int(cfg["watch"], 16))
+            press, m, _ = self.trial(t, corrected_wait, int(cfg["watch"], 16), anchor=anchor)
             say(L("          实际: ", "          Actual: ") + (self.describe(m["pid"], m["ivs"], m["species"], cfg["level"]) if m else L("无法读取", "unreadable")))
-            ok = bool(m) and press == expected_now and (m["pid"], m["ivs"]) == (pid, ivs) and m["species"] == cfg["species"]
+            # A different press seed can still produce the exact selected Pokémon.
+            # Do not lose it just because extra advances cancelled before generation.
+            starter = t["key"] == "hoenn_starter"
+            identity_ok = bool(m) and m["species"] == cfg["species"] and (not starter or
+                (m.get("tid"), m.get("sid"), m.get("level")) == (cfg["tid"], cfg["sid"], cfg["level"]))
+            ok = identity_ok and (m["pid"], m["ivs"]) == (pid, ivs)
             shiny = bool(m) and is_shiny(m["pid"], cfg["tid"], cfg["sid"])
-            if ok or shiny or retry>=2 or not m or m["species"]!=cfg["species"] or press!=expected_now:
+            if ok or shiny or retry >= 2 or not identity_ok:
                 break
-            # Only accept a measured Method 1 offset matching both PID and all IVs.
-            # The candidate must still generate exactly the originally selected Pokémon.
-            offset = cfg["calibration"]["offset"]
-            shifts = [d for d in (-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7,7,-8,8)
-                      if method1(advance(press,offset+d))==(m["pid"],m["ivs"])]
-            if len(shifts)!=1:
+            correction = retry_frame(check, sched, wait, corrected_wait, seen, press,
+                                     cfg["calibration"]["offset"], m)
+            if correction is None:
                 break
-            adjusted = advance(expect,-shifts[0])
-            candidates = [w for w in range(max(0,wait-12),wait+13) if w not in seen and
-                          ((w<len(sched) and sched[w]==adjusted) if sched is not None else advance(check,w)==adjusted)]
-            if not candidates:
-                break
-            actual_wait = min(candidates,key=lambda n:abs(n-wait))
-            if actual_wait>12000:
-                from hunt_flow import available
-                if not any(actual_wait-12000<=k<=actual_wait-20 for k in available(snapshot(self.rom_path,self.code),"static")):
-                    break
-            self.log.write("static_retry",selected=wait,attempted=corrected_wait,adjusted=actual_wait,drift=shifts[0])
-            say(L(f"[校正] 实测偏差 {shifts[0]:+d} 次，改在第 {actual_wait} 帧重试原目标。",
-                  f"[Retry] Observed drift {shifts[0]:+d}. Retrying the original target at frame {actual_wait}."))
+            actual_wait, drift, press_drift = correction
+            self.log.write("static_retry", selected=wait, attempted=corrected_wait, adjusted=actual_wait,
+                           drift=drift, press_drift=press_drift, actual_pid=f"{m['pid']:08X}",
+                           actual_ivs=fmt_ivs(m["ivs"]))
+            say(L(f"[校正] 实测偏差 {drift:+d} 次，改在第 {actual_wait} 帧重试原目标。",
+                  f"[Retry] Observed drift {drift:+d}. Retrying the original target at frame {actual_wait}."))
             seen.add(actual_wait)
-            corrected_wait,expected_now=actual_wait,adjusted
+            corrected_wait = actual_wait
+        protected = not ok and shiny and identity_ok
         rec = {"target": t["key"], "wait": wait, "check_seed": cfg["check_seed"], "press_seed": f"{press:08X}",
                "executed_wait":corrected_wait,"expect_press": f"{expect:08X}", "pred_pid": f"{pid:08X}", "pred_ivs": fmt_ivs(ivs),
                "actual_pid": m and f"{m['pid']:08X}", "actual_ivs": m and fmt_ivs(m["ivs"]),
-               "species": m and m["species"], "shiny": shiny, "success": ok}
-        self.log.write("execute", **rec)
-        if not ok:
-            say(L("[失败] 实际生成与预测不一致；已记录到日志。", "[Failed] The real Pokémon does not match the prediction; written to the log."))
+               "species": m and m["species"], "shiny": shiny, "success": ok, "protected": protected,
+               "expected_species": cfg["species"], "actual_level": m and m.get("level"),
+               "retry_count": retry, "expected_attempt_seed": f"{(sched[corrected_wait] if sched is not None else advance(check,corrected_wait)):08X}"}
+        if not (ok or protected):
+            self.log.write("execute", **rec)
+            say(L("[失败] 实际生成与预测不一致。已记录实际结果，请重新读取当前位置。",
+                  "[Failed] Result differs from the prediction. Read the current position again."))
             return None
         if t["key"] in TV_ROAMERS:
             say(t["note"])
-        say(L("[成功] 实际生成与预测完全一致", "[Success] The real Pokémon matches the prediction exactly") + (L(" — 闪光!", " — shiny!") if shiny else ""))
-        self.c.call("SAVE", SLOT_SUCCESS)
-        # A match is final once slot 10 is saved. No handoff failure may
-        # trigger the caller's miss path (reload slot 3 or kill the emulator).
+        # Logging or a full disk must never turn a live encounter into a reload.
+        try:
+            self.c.call("SAVE", SLOT_SUCCESS)
+        except (OSError, RuntimeError):
+            rec["save_failed"] = True
+        try:
+            self.log.write("execute", **rec)
+        except OSError:
+            say(L("[提示] 无法写入日志，请检查剩余磁盘空间。", "[Note] Could not write log. Check free space."))
+        if protected:
+            say(L("[保留闪光] 实际遇到了另一只闪光，已停止重试，未计为命中所选目标。",
+                  "[Other shiny] A different shiny appeared. Retries stopped. The selected target was not matched."))
+        else:
+            say(L("[成功] 实际生成与预测完全一致", "[Success] The real Pokémon matches the prediction exactly") + (L(" — 闪光!", " — shiny!") if shiny else ""))
         pause = pause_on_success and not (release_on_shiny and shiny)
         command = "RELEASE ; PASS 1 ; PAUSE ; QUIT" if pause else "RELEASE ; PASS 1 ; QUIT"
         acknowledged = stopped = False
@@ -1149,7 +1222,14 @@ class StaticRunner:
             stopped = stop_bridge() if stop_bridge is not None else acknowledged
         except Exception as exc:
             say(L(f"[提示] 无法核对 Lua 窗口。{exc}", f"[Note] Unable to check Lua window. {exc}"))
-        if not stopped:
+        if rec.get("save_failed"):
+            warn = L("未确认槽 10 保存成功。请保留游戏窗口，尽快在游戏内保存。", "Slot 10 save unconfirmed. Keep the game open and save in game as soon as possible.")
+            if not stopped:
+                warn += L("若按键无效，请停止本次 Lua。", " If needed, stop this Lua script.")
+            if pause:
+                warn += L("若已暂停，按 Ctrl+P 继续。", " If paused, press Ctrl+P.")
+            say(L("[按键交还] ", "[Input handoff] ") + warn)
+        elif not stopped:
             say(L("[按键交还] 已保存到槽 10。请在本次 Lua 窗口点「停止」，再点游戏画面。如已暂停，按 Ctrl+P 继续。",
                   "[Input handoff] Saved in slot 10. Click Stop in this Lua window, then click the game. If paused, press Ctrl+P."))
         elif not acknowledged:

@@ -210,7 +210,7 @@ class Tools:
         if not row:return
         o=self.o
         win=tk.Toplevel(self.root)
-        win.title(L('命中结果','Hunt result'))
+        win.title(L('保留闪光', 'Other shiny') if getattr(o, 'other_shiny', False) else L('命中结果','Hunt result'))
         win.transient(self.root)
         win.resizable(False,False)
         box=tk.Frame(win,bg='white',padx=21,pady=16)
@@ -219,7 +219,10 @@ class Tools:
         def label(text,size=10,color='#162e4a'):
             tk.Label(box,text=text,anchor='w',justify='left',bg='white',fg=color,
                      font=('Microsoft YaHei UI',size),wraplength=495).pack(anchor='w',pady=4)
-        label(L('命中所选目标  ','Target matched  ')+name,14,'#087750')
+        if getattr(o, 'other_shiny', False):
+            label(L('已保留另一只闪光，未命中所选目标', 'Different shiny kept. Selected target missed.'), 13, '#a54012')
+        else:
+            label(L('命中所选目标  ','Target matched  ')+name,14,'#087750')
         label(L('预测  ','Predicted  ')+f"PID {row['pid']}   {row['nature']}   IV "+' / '.join('/'.join(map(str,v)) for v in row.get('iv_options',[row['ivs']])))
         if self.actual:label(L('实际  ','Actual  ')+self.actual)
         window=self.game_window if self.static else None

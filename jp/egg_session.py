@@ -71,6 +71,10 @@ class EggSession:
         self.base.mkdir(parents=True,exist_ok=True)
         for name in ['vba-rr.exe','vba.ini','lua5.1.dll','lua51.dll']:
             shutil.copy2(src/'vba-rr'/name,d/name)
+        for name in ('D3DX9_43.dll','D3DCompiler_43.dll'):
+            dll=src/'vba-rr'/name
+            if dll.is_file():
+                shutil.copy2(dll,d/name)
         copy_for_emulator(str(self.save),str(d/'battery'/self.rom.with_suffix('.sav').name))
         ipc=short_path(str(self.base))
         self.c=Controller(timeout=8,ipc=os.path.join(ipc,'ipc'))

@@ -57,11 +57,10 @@ def user_need(t):
     return L("；", "; ").join(need)
 
 
-INTRO = (L("步骤：右上角选游戏版本 → 左边选要刷的宝可梦 → 导入存档 → 打开游戏，走到它前面、面朝它（不要按 A）→ "
-         "读取当前位置 → 在表格里选中一行 → 「刷选中目标」（或双击该行）。\n"
-         "读取时会先试按几次确认时机（每次都读回存档点，不影响游戏）。命中后可以直接捕捉或取名。\n", "Steps: pick the game version at the top right → pick the Pokémon on the left → Import save → Open game, walk up to it and face it (do not press A) → Read current position → select a row in the table → “Hunt selected target” (or double-click the row).\nReading first tries a few presses to confirm the timing (each one reloads the save point; the game is not affected). On a hit you can catch it or name it right away.\n"))
-HINT = (L("先在左边选要刷的宝可梦（会弹出在哪刷、怎么站）。走到它（或给宝可梦的人 / 精灵球）前面、"
-        "面朝它，不要按 A，再点「读取当前位置」。", "Pick the Pokémon on the left first (it shows where and how to stand). Walk up to it (or to the person / Poké Ball that gives it), face it without pressing A, then click “Read current position”."))
+INTRO = L("选择目标后，按站位图操作。读取当前位置后，选中一行再刷。",
+          "Choose a target and follow the guide. Read your position, then select a row to hunt.")
+HINT = L("先在左侧选择宝可梦，按站位说明停好，再点「读取当前位置」。",
+         "Choose a Pokémon, follow its guide, then click Read current position.")
 
 
 def prize_labels(code):
@@ -91,6 +90,7 @@ class StarterWindow:
         self.hit = False
         self.manual = False
         self.handoff_warning = ""
+        self.other_shiny = False
         self.last_note = ""
         self.next_check = 0
         w = self.win = parent
@@ -176,7 +176,7 @@ class StarterWindow:
         self.cond_title.config(text=L("当前目标：未选择", "Target: none selected"))
         self.ball_lbl.config(text="")
         sav = os.path.splitext(rom)[0] + ".sav"
-        text = L("还没有导入存档：右上角选好游戏版本，再点「导入存档」。", "No save imported yet: pick the game version at the top right, then click “Import save”.")
+        text = L("请先点击「导入存档」，也可以直接拖入 .sav 文件。", "Click Import save or drop a .sav file.")
         try:
             if os.path.exists(sav):
                 from automation.save_info import read_save
@@ -188,10 +188,12 @@ class StarterWindow:
         if not quiet:
             self.log(L(f"\n已切换到 {self.game.get()}\n", f"\nSwitched to {self.game.get()}\n"))
 
-    def choose_save(self):
+    def choose_save(self, path=None):
         if self.app.any_running():
             return
-        path = filedialog.askopenfilename(parent=self.win, title=L("导入 .sav 存档", "Import a .sav save"),
+        if path is None and hasattr(self, "quick") and not self.quick.can_replace_save():
+            return
+        path = path or filedialog.askopenfilename(parent=self.win, title=L("导入 .sav 存档", "Import a .sav save"),
                                           filetypes=[(L("GBA 存档", "GBA save"), "*.sav"), (L("所有文件", "All files"), "*.*")])
         if not path:
             return
@@ -208,9 +210,23 @@ class StarterWindow:
         except (OSError, ValueError) as e:
             messagebox.showerror(L("导入失败", "Import failed"), str(e), parent=self.win)
             return
-        self.log(L(f"\n已导入: {path}\n原文件不变；旧的工作存档和即时存档已备份到 {backup}\n请点「打开游戏 / 手动定位」。\n", f"\nImported: {path}\nThe original file is unchanged; the old working save and save states were backed up to {backup}\nNow click “Open game / set up by hand”.\n"))
+        self.log(L(f"\n已导入: {path}\n原文件不变；旧的工作存档和即时存档已备份到 {backup}\n\n", f"\nImported: {path}\nThe original file is unchanged; the old working save and save states were backed up to {backup}\n\n"))
+        previous = self.target_key, self.prize.get()
         self.switch_game(quiet=True)
+        if previous[0] in self.guide_keys.values():
+            from automation import static_hunt as targets
+            self.target_key = previous[0]
+            title = targets.T[self.target_key]["name"]
+            self.guide.set(title)
+            self.show_choice(self.target_key)
+            if previous[1] in self.prize_box['values']:
+                self.prize.set(previous[1])
+            self.cond_title.config(text=L("当前目标：", "Target: ") + title)
         self.app.invalidate_other_page(self)
+        if hasattr(self, "quick"):
+            self.quick.imported(code)
+        self.log(L("请点「打开游戏 / 手动定位」。\n", "Click Open game / set up by hand.\n"))
+        return True
 
     def criteria_args(self, running_selected=False):
         args = ["--game", self.paths()[0], "--static","--checkpoint-every",self.app.checkpoint_interval()]
@@ -232,6 +248,7 @@ class StarterWindow:
             return
         self.manual = False
         self.handoff_warning = ""
+        self.other_shiny = False
         if mode in ("capture", "search") and not self.target_key:
             messagebox.showinfo(L("先选宝可梦", "Pick a Pokémon first"), L("请先在左边「宝可梦」里选要刷的那一只（会告诉你在哪刷、怎么站），"
                                 "站好后再点「读取当前位置」。", "First pick the one to hunt under “Pokémon” on the left (it tells you where to go and how to stand), then click “Read current position” once you are in place."), parent=self.win)
@@ -265,6 +282,7 @@ class StarterWindow:
             args += ["--checkpoint-every", self.app.checkpoint_interval()]
         self.reset_search="--reset-seed" in args
         self.mode = mode
+        self.out.begin(mode)
         self.wait_progress.begin(args)
         self.log("\n" + "─" * 60 + L("\n条件: ", "\nConditions: ") + " ".join(a for a in args if not a.startswith("{")) + "\n")
         env = child_env(dict(os.environ, PYTHONIOENCODING="utf-8"))
@@ -544,11 +562,15 @@ class StarterWindow:
             self.tools.disable()
             self.wait_progress.end()
             if getattr(self,"mode",None)=="run":self.tools.refresh()
-            if getattr(self,"hit",False): self.tools.result()
+            if self.hit or self.other_shiny:
+                self.tools.result()
+            if self.other_shiny:
+                text = self.handoff_warning or L("已保留另一只闪光，未命中所选目标。请回到游戏查看。", "A different shiny was kept. Return to the game to check it.")
+                self.other_shiny = False
         if not running and self.hit:
             text = self.handoff_warning or (L("★ 已命中，点击「回到游戏」继续操作", "★ Target hit. Click Return to game to continue.") if self.manual else L("★ 已命中，回到游戏后按 Ctrl+P 继续", "★ Target hit. Return to the game and press Ctrl+P."))
             self.hit = False
-        self.status.config(text=text)
+        self.status.config(text=text, fg=self.G.RED if self.out.issue else self.G.NAVY_DK)
         self.refresh_status()
 
     def discard_predictions(self):
@@ -572,6 +594,7 @@ class StarterWindow:
                         error=L("定位已经变化，请重新读取当前位置。","Position changed. Read the position again.")
                     if not error:
                         error=self.row_unavailable(self.rows[index])
+                    self.out.end("stop")
                     self.busy(False,error or "")
                     if error:
                         self.log(error+"\n","err")
@@ -582,6 +605,7 @@ class StarterWindow:
                     continue
                 if line is None:
                     if getattr(self.proc, "cancelled", False):
+                        self.out.end("stop")
                         released = getattr(self.proc, "released", True)
                         self.proc = None
                         self.hit = False
@@ -593,6 +617,8 @@ class StarterWindow:
                         self.busy(False, msg)
                         continue
                     code = self.proc.returncode if self.proc else 0
+                    if hasattr(self, "quick"):
+                        self.quick.completed(self, code)
                     self.tools.ended(code)
                     self.proc = None
                     msg = None
@@ -606,9 +632,6 @@ class StarterWindow:
                     elif self.mode in ("search", "capture"):
                         if code != 0:
                             self.discard_predictions()
-                            msg = L("识别或校准失败", "Recognition or calibration failed")
-                            messagebox.showerror(L("识别或校准失败", "Recognition or calibration failed"), self.last_note or L("任务未完成，请查看运行日志。", "The task did not finish; see the run log."),
-                                                 parent=self.win)
                         elif self.hit:
                             pass
                         elif self.rows:
@@ -616,13 +639,17 @@ class StarterWindow:
                         else:
                             msg = L("没有找到目标", "No targets found")
                             if not self.tools.auto_run: messagebox.showwarning(L("没有预测目标", "No predicted targets"), (self.last_note or L("没有结果", "No results")) +
-                                                   L("\n\n可以扩大「搜索范围」或放宽条件，再点「按条件重新筛选」。", "\n\nYou can widen the “Search range” or loosen the conditions, then click “Filter again”."),
+                                                   L("\n\n可以扩大「最大帧数」或放宽条件，再点「重新筛选」。", "\n\nYou can widen the “Search range” or loosen the conditions, then click “Filter again”."),
                                                    parent=self.win)
                     elif self.mode == "run" and code != 0 and self.executing is not None \
                             and self.executing < len(self.rows):
                         self.hit = False
                         msg = self.last_note or L("本次未命中，刷新后再试", "Missed this time; refresh and try again")
                         self.rows[self.executing]["unavailable"] = msg
+                    if code:
+                        msg = self.out.failed(self.mode, getattr(self, "last_note", ""), code)
+                    else:
+                        self.out.end()
                     self.last_note = ""
                     self.busy(False, msg or (L("完成", "Done") if code == 0 else L("已结束", "Finished")))
                     continue
@@ -663,6 +690,8 @@ class StarterWindow:
                 self.log(line, tag)
                 if L("[成功]", "[Success]") in line:
                     self.hit = True
+                if line.startswith(L("[保留闪光]", "[Other shiny]")):
+                    self.other_shiny = True
                 if line.startswith(L("[按键交还]", "[Input handoff]")):
                     self.handoff_warning = line.split("]", 1)[1].strip()
                 if L("[手动操作]", "[Manual]") in line:

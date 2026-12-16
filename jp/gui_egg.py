@@ -171,7 +171,7 @@ class EggPage:
     def reset(self):
         self.was_alive=False
         self.searched=0;self.ready=None
-        self.out.delete('1.0','end')
+        self.out.clear()
         self.child_base=None
         abilities.choices(self,None,[])
         self.path=self.session=self.data=self.rom=None;self.phase='';self.rows=[]
@@ -255,7 +255,7 @@ class EggPage:
             self.rom=RomData(rom)
             self.path=f;self.show(d);self.imported()
         except Exception as e:
-            self.reset();self.message(str(e));return False
+            self.reset();self.message(str(e),'err');return False
         return True
     def set_offspring(self,base=None,pid=None):
         if not base:
@@ -339,6 +339,7 @@ class EggPage:
                 if rules is None or not matches_ivs(mon,rules):continue
                 iv='/'.join(map(str,describe(mon)[2]))
             t.insert('','end',iid=str(i),values=(wait,self.G.species_cell(name,shiny),gender,self.natures[mon['nature']],abilities.name(ability),iv),tags=('b' if n%2 else 'a',));n+=1
+        self.visible_count=n
         self.count.config(text=({'generate':L('生蛋帧','Generation'),'pickup':L('领取帧','Pickup'),'party':L('队伍中的蛋','Party eggs')}.get(self.phase,'')+'  %d / %d'%(n,len(self.rows))) if self.rows else '')
         self.buttons()
     def launch(self,resume=False):
@@ -392,6 +393,7 @@ class EggPage:
                     raise
             if result.get('received'):
                 s.finished=True
+                s.received_row=result.get('row')
                 try:result['released']=s.v.stop_wild_bridge()
                 except Exception:result['released']=False
             return result
@@ -413,6 +415,7 @@ class EggPage:
     def progress_event(self,msg,n,limit):self.events.put(('progress',(msg,n,limit)))
     def job(self,mode,fn):
         self.last_step=None
+        self.out.begin(mode)
         self.wait_progress.begin()
         self.progress.pack(side='right',padx=5)
         self.proc=mode;self.abort=threading.Event();self.buttons()
@@ -444,9 +447,14 @@ class EggPage:
             self.progress.pack_forget()
             mode=self.proc;self.proc=None;self.progress['value']=0
             self.status.config(text=L('就绪','Ready'))
+            self.out.end('stop' if self.abort.is_set() or (kind=='done' and v.get('stopped')) else 0)
             if kind=='error':
                 self.rows=[];self.phase='';self.ready=None
-                self.message(v,'err')
+                if self.abort.is_set():
+                    self.message(L('已停止，请重新读取当前位置。','Stopped. Read the position again.'))
+                else:
+                    self.out.append(v+'\n','err')
+                    self.note.config(text=self.out.failed('breed' if mode=='capture' else mode, v))
             elif mode=='open':
                 self.message(L('游戏已打开。进入存档后按「怎么站」的说明站好，点「读取当前位置」，选中一行后点「刷选中目标」。','Connected. Continue your save and follow the positioning guide. Click Read current position, select a row and click Run selected.'),'ok')
             else:
@@ -466,6 +474,23 @@ class EggPage:
                 else:self.message(v.get('message',L('请重新读取当前位置。','Read position again.')))
             self.update_abilities()
             self.refresh()
+            if kind=='done' and v.get('received'):
+                row=v.get('row')
+                description=''
+                if row:
+                    mon=row[1]
+                    species=self.name(mon)
+                    if is_shiny(mon['pid'],self.data[3],self.data[4]):
+                        species='★ '+species
+                    description=species+'   '+self.natures[mon['nature']]
+                    if 'ivs' in mon:
+                        description+=L('   个体值 ', '   IVs ')+'/'.join(map(str,describe(mon)[2]))
+                instruction=L('先在游戏中保存，等保存完成后再点「一键导出」。',
+                              'Save in game, wait for saving to finish, then click Quick export.')
+                if not v.get('released'):
+                    instruction=L('请先在 Lua 窗口点击停止。','Click Stop in the Lua window first. ')+instruction
+                self.note.config(text=instruction)
+                messagebox.showinfo(L('已领取宝可梦蛋','Egg received'),(description+'\n\n' if description else '')+instruction,parent=self.root)
             if self.ready and not self.tree.get_children():
                 self.message(L('当前筛选没有匹配结果。可放宽条件重新筛选，或扩大范围后刷新目标。','No matches. Relax filters or increase range and refresh.'))
             return

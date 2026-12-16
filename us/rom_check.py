@@ -34,7 +34,8 @@ ROM_PATH = {c: g + "_us.gba" for c, g in GAME_OF.items()}
 
 def identify(path):
     """Header and checksums of a ROM file (never raises for a readable file)."""
-    data = open(path, "rb").read()
+    with open(path, "rb") as source:
+        data = source.read()
     info = {"path": path, "size": len(data)}
     if len(data) < 0xC0:
         info.update(code="", title="", rev=None, header_ok=False, sha1="", crc32="", verified=False)
@@ -83,8 +84,8 @@ def check_installed(root, code):
     """(ok, message) for the ROM the program would use for this game."""
     path = installed_path(root, code)
     if not os.path.exists(path):
-        return False, L(f"缺少内置游戏文件，请关闭工具后重新打开。",
-                        f"Bundled game missing. Close and reopen the tool.")
+        return False, L(f"请把对应的 .gba 游戏文件拖进窗口。",
+                        f"Drop the matching .gba game into the window.")
     info = identify(path)
     why = problem(info, code)
     return (why is None), (why and why + "\n\n" + describe(info)) or describe(info)

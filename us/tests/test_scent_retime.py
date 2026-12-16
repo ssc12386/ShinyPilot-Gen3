@@ -27,6 +27,43 @@ class TestScentRetime(TestCase):
     def retry(self, frame=1000):
         return list(self.r._reopen_scent(self.ready, frame, self.seed, [257, 258]))
 
+
+    def test_unknown_old_offset_cannot_interrupt_retiming(self):
+        self.prepare_hunt()
+        self.r.cfg["calibration"]["offset_shifts"] = [None, 258]
+        self.assertTrue(self.hunt()["success"])
+
+    def test_same_seed_after_moving_never_reuses_other_state(self):
+        import tempfile
+        import os
+        self.r.save_path = "emerald.sav"
+        self.r.c.chain.return_value = [{}, {"seed": f"{self.ready:08X}"}]
+        clean = [advance(self.ready, i) for i in range(601)]
+        changed = clean[:]
+        changed[320] = changed[321]
+        def trace(n, path):
+            data = clean if "_first." in path else changed
+            self.r._write_trace(path, ss.struct.pack("<601I", *data))
+            return data
+        self.r._trace = Mock(side_effect=trace)
+        with tempfile.TemporaryDirectory() as folder, patch.object(ss, "ROOT", folder), \
+                patch("automation.target_status.snapshot", side_effect=[
+                    {"state":"first"}, {"state":"second"}, {"state":"second"}]):
+            os.mkdir(os.path.join(folder, "work"))
+            self.assertIsNone(self.r.schedule(600))
+            self.assertEqual(self.r.schedule(600), changed)
+            self.assertEqual(self.r.schedule(600), changed)
+            self.assertEqual(self.r._trace.call_count, 2)
+
+    def test_truncated_trace_is_rejected(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "trace.bin")
+            file.write_bytes(b"truncated")
+            with self.assertRaises(RuntimeError):
+                self.r._read_trace(file, 600)
+
     def test_stale_ready_is_ignored(self):
         self.r.c.call.return_value['seed'] = '00000000'
         self.assertEqual(self.retry(), [])

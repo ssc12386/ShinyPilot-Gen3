@@ -194,7 +194,7 @@ def run_starter(a, crit):
     try:
         if a.capture_current:
             c = ms.capture_current(a.rom, code, slot=S.SLOT_READY,
-                                   hint=L("请先点「打开游戏 / 手动定位」，再走到精灵球前面。", "First click “Open game / set up by hand”, then walk up to the Poké Ball."))
+                                   hint=L("请先打开游戏，再走到精灵球前面。", "Open the game first, then walk up to the Poké Ball."))
             r = S.StarterRunner(a.rom, c)
             r.refresh()
             list_rows(r)
@@ -362,7 +362,7 @@ def run_static(a, crit):
             if post_battle:
                 close_menus = lambda bridge: S.StaticRunner(a.rom, bridge).check_castform_scene()
             c = ms.capture_current(a.rom, code, slot=S.SLOT_READY,
-                                   hint=L("请先点「打开游戏 / 手动定位」，再走到目标附近。",
+                                   hint=L("请先打开游戏，再走到目标附近。",
                                           "Open the game first, then walk near the target."),
                                    close_menus=close_menus)
             r = S.StaticRunner(a.rom, c)
@@ -606,30 +606,19 @@ def kill_stale_emulators():
     """Close leftover VBA-RR instances of THIS project's copy only (they would
     share the IPC files and steal commands). The user's own VBA install is
     never touched."""
-    import subprocess
-    import json
-    from emulator.launcher import close_for_relaunch
+    from automation.manual_session import process_path
+    from emulator.launcher import close_for_relaunch, running_vba_pids
     from app_paths import canonical_path
     exe = canonical_path(VBA)
     try:
-        out = subprocess.run([
-            "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-            "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); "
-            "@(Get-Process -Name vba-rr -ErrorAction SilentlyContinue | "
-            "Select-Object Id,Path) | ConvertTo-Json -Compress"],
-            capture_output=True, timeout=20,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        if out.returncode:
-            raise RuntimeError(out.stderr.decode("mbcs", "replace"))
-        processes = json.loads(out.stdout.decode("utf-8-sig").strip() or "[]")
-    except (OSError, ValueError, subprocess.SubprocessError, RuntimeError) as exc:
+        pids = running_vba_pids()
+    except OSError as exc:
         raise OSError(L("无法检查正在运行的 VBA，请关闭本工具的 VBA 后重试。",
                         "Could not check for a running VBA. Close this tool's VBA and retry.")) from exc
-    if isinstance(processes, dict):
-        processes = [processes]
-    for process in processes or []:
-        if process.get("Path") and canonical_path(process["Path"]) == exe:
-            close_for_relaunch(int(process["Id"]), exe)
+    for pid in pids:
+        path = process_path(pid)
+        if path and canonical_path(path) == exe:
+            close_for_relaunch(pid, exe)
 
 
 def launch(rom, sav=None):
@@ -742,7 +731,7 @@ def main():
         else:
             say(L('[手动定位] 已打开导入的存档。请在游戏中继续游戏，走到能遇敌的地方，打开队伍菜单，光标停在甜甜香气上，不要按 A 使用。',
                   '[Manual setup] The imported save is open. In the game, continue, walk to where wild Pokémon appear, open the party menu and leave the cursor on Sweet Scent without pressing A.'))
-        say(L('[手动定位] 然后回到助手点击“读取当前位置并列出目标”。无需再次在游戏中保存。', '[Manual setup] Then come back and click “Read current position”. No need to save in the game again.'))
+        say(L('[手动定位] 然后回到助手点击“读取当前位置”。无需再次在游戏中保存。', '[Manual setup] Then come back and click “Read current position”. No need to save in the game again.'))
         return
     if a.capture_current:
         a.attach = True
@@ -913,6 +902,8 @@ def main():
                     'pos':list(r.location()[2:]), 'tid':r.tid, 'sid':r.sid,
                     'ready_id':r.cfg.get('ready_id'), 'snapshot':target_snapshot,
                     'method': 'fish' if fishing else 'scent', 'rod': r.cfg.get('fishing', {}).get('rod') if fishing else None,
+                    'feebas_tile': (r.cfg.get('fishing', {}).get('hook119', {}).get('special')
+                                     if fishing and r.feebas_call() else None),
                     'lead': r.lead().describe() if r.lead() else None,
                     'species':[{'id':sp,'name':r.rom.name(sp)} for sp in dict.fromkeys(t[0] for t in slots or [] if t)],
                     'letters':[{'letter':letter_name(l),'slots':ss} for l, ss in letter_choices(slots)]},ensure_ascii=False))
@@ -972,7 +963,7 @@ def main():
             if a.capture_current:
                 from automation.manual_session import release_manual
                 release_manual(c)
-                say(L('[手动定位] 已返回记录的甜甜香气菜单；请扩大搜索范围或放宽条件，再点读取当前位置并列出目标。', '[Manual setup] Back at the recorded Sweet Scent menu; widen the search range or loosen the conditions, then click “Read current position” again.'))
+                say(L('[手动定位] 已返回记录的甜甜香气菜单；请扩大搜索范围或放宽条件，再点读取当前位置。', '[Manual setup] Back at the recorded Sweet Scent menu; widen the search range or loosen the conditions, then click “Read current position” again.'))
             sys.exit(2)
     except (BridgeError, RuntimeError) as e:
         if isinstance(e, BridgeError) and L('重新启动', 'restarted') in str(e):

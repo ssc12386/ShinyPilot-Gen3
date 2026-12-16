@@ -32,12 +32,30 @@ def copy_for_emulator(src, dst):
         data = f.read()
     if len(data) in (0x20000 + 16, 0x10000 + 16):
         data = data[:-16]
-    with open(dst, "wb") as f:
-        f.write(data)
+    from pathlib import Path
+    from uuid import uuid4
+    target = Path(dst)
+    # A user may have saved in-game and closed VBA before exporting.
+    # Keep that progress before another launch replaces the battery.
+    if target.parent.name == "battery" and target.is_file():
+        old = target.read_bytes()
+        if old and old != data:
+            backup = target.parent.parent / "battery-backups"
+            backup.mkdir(exist_ok=True)
+            with (backup / (target.stem + "_" + uuid4().hex + ".sav")).open("xb") as f:
+                f.write(old)
+    tmp = target.with_name(target.name + "." + uuid4().hex + ".tmp")
+    try:
+        with tmp.open("xb") as f:
+            f.write(data)
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def file_hash(path):
-    return hashlib.md5(open(path, "rb").read()).hexdigest()
+    with open(path, "rb") as source:
+        return hashlib.md5(source.read()).hexdigest()
 
 
 def read_save(path):

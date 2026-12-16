@@ -115,7 +115,7 @@ class TidSidWindow:
         self.dot.pack(side="left")
         self.status = tk.Label(f, text=L("就绪", "Ready"), bg=G.BG, fg=G.NAVY_DK, font=(G.FONT, 11))
         self.status.pack(side="left", padx=(4, 0))
-        self.b_start = G.flat_button(f, L("▶  开始刷取", "▶  Start"), self.start, "primary")
+        self.b_start = G.flat_button(f, L("→  开始刷取", "→  Start"), self.start, "primary")
         self.b_start.pack(side="right")
         self.b_stop = G.flat_button(f, L("■  停止", "■  Stop"), self.stop)
         self.b_stop.pack(side="right", padx=10)
@@ -200,12 +200,19 @@ class TidSidWindow:
 
         p = G.Panel(right, L("运行日志", "Run log"))
         p.pack(fill="both", expand=True, pady=(12, 0))
-        self.out = G.log_text(p.body, 12)
+        from run_feedback import RunLog, IdSave
+        self.out = RunLog(self, G.log_text(p.body, 12))
+        self.save_panel = IdSave(self)
         self.refresh_rom()
         w.after(100, self.pump)
 
     # ------------------------------------------------------------ settings
     def on_game(self):
+        self.save_panel.reset()
+        for value in self.vals.values():
+            value.config(text="—", fg="#2b2f45")
+        self.bar["value"] = 0
+        self.status.config(text=L("就绪", "Ready"))
         self.refresh_rom()
 
     def set_running(self, running, text):
@@ -260,8 +267,8 @@ class TidSidWindow:
             on = self.has_rival()
             self.rival_entry.config(state="readonly" if on else "disabled")
             self.kbd_radios[1].config(state="normal" if on else "disabled")
-            self.rival_note.config(text=L("留空 = 用游戏列表里的预设名", "Empty = the preset name from the game's list") if on else
-                                   self.game.get().split(" ")[0] + L("开场没有给劲敌起名", "The opening does not name a rival"))
+            self.rival_note.config(text=L("留空使用预设名","Blank uses the default name") if on else
+                                   L("此版本开场无需为劲敌命名", "This game does not ask for a rival name."))
             self.set_kbd()
             # Ruby / Sapphire: TID and SID are consecutive random numbers, only the TID can be chosen
             rs = code in RS_CODES
@@ -280,7 +287,7 @@ class TidSidWindow:
         elif path and os.path.isfile(path):
             text = ""
         else:
-            text = L("缺少内置游戏文件，请关闭工具后重新打开。", "Bundled game missing. Close and reopen the tool.")
+            text = L("请把对应的 .gba 游戏文件拖进窗口。", "Drop the matching .gba game into the window.")
         self.rom_lbl.config(text=text)
         if text:                                 # shown only when something is wrong
             self.rom_lbl.pack(anchor="w")
@@ -306,7 +313,7 @@ class TidSidWindow:
             return
         rom = self.rom_path()
         if not rom or not os.path.isfile(rom):
-            messagebox.showinfo(L("没有 ROM", "No ROM"), L("缺少内置游戏文件，请关闭工具后重新打开。", "Bundled game missing. Close and reopen the tool."), parent=self.win)
+            messagebox.showinfo(L("没有 ROM", "No ROM"), L("请把对应的 .gba 游戏文件拖进窗口。", "Drop the matching .gba game into the window."), parent=self.win)
             return
         try:
             tid = int(self.tid.get())
@@ -346,6 +353,8 @@ class TidSidWindow:
         open(worker_log, "wb").close()
         self.proc = worker_control.spawn(worker_control.command(worker_log) + args,
                                      cwd=ROOT, env=env, creationflags=self.G.NOFLAGS)
+        self.out.begin('ids')
+        self.save_panel.begin()
         self.t_start = time.time()
         threading.Thread(target=self.app.reader.__func__, args=(self, self.proc, worker_log), daemon=True).start()
         self.set_running(True, L(f"正在刷取 表ID {tid:05d}…", f"Generating TID {tid:05d}…"))
@@ -377,11 +386,16 @@ class TidSidWindow:
                         self.hit = False
                         msg = L("已停止，可重新开始", "Stopped. Ready to restart.") if released else L("任务已停止，未确认模拟器已交还按键。请在 Lua 窗口点停止。", "Stopped. If controls are locked, click Stop in the Lua window.")
                         self.log(msg+"\n")
+                        self.out.end("stop")
+                        self.save_panel.finish("stop")
                         self.set_running(False, msg)
                         continue
                     code = self.proc.returncode if self.proc else 0
                     self.proc = None
-                    self.set_running(False, L("完成", "Done") if code == 0 else L("已结束", "Finished"))
+                    self.out.end(code)
+                    self.save_panel.finish(code)
+                    msg = self.out.failed("ids", code=code) if code else L("完成", "Done")
+                    self.set_running(False, msg)
                     if code == 0:
                         self.bar["value"] = 100
                     continue
@@ -433,6 +447,10 @@ class TidSidWindow:
                 text = (L(f"还在找表 {getattr(self, 'want_tid', 0):05d}（刚测试的一次是 {t:05d}，不是结果）", f"Still looking for TID {getattr(self, 'want_tid', 0):05d} (the one just tested was {t:05d}, not the result)")
                         if isinstance(t, int) and t >= 0 else L("还在找", "Still looking"))
             self.vals["ids"].config(text=text)
+        if "save_name" in s:
+            self.save_panel.receive(s["save_name"])
         if "result" in s:
             ok = s["result"] == L("成功", "Success")
-            self.vals["result"].config(text=s["result"], fg="#0a7d22" if ok else self.G.RED)
+            if not ok:
+                self.out.last_error = s["result"]
+            self.vals["result"].config(text=s["result"] if ok else L("未完成", "Incomplete"), fg="#0a7d22" if ok else self.G.RED)

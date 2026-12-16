@@ -72,18 +72,15 @@ def initialize():
             try:
                 short_path(ROOT).encode('ascii')
             except UnicodeEncodeError:
-                import subprocess
+                import _winapi
                 alias = os.path.join(path, 'files')
                 if not os.path.isdir(alias):
-                    env = os.environ.copy()
-                    env['GBA_ALIAS_TARGET'] = ROOT
-                    env['GBA_ALIAS_LINK'] = alias
-                    result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
-                        "New-Item -ItemType Junction -Path $env:GBA_ALIAS_LINK -Target $env:GBA_ALIAS_TARGET -ErrorAction Stop | Out-Null"],
-                        env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                        creationflags=subprocess.CREATE_NO_WINDOW)
-                    if result.returncode and not _real_path_usable():
-                        raise RuntimeError(L('无法创建兼容路径，请解压到英文目录，例如 D:\\ShinyPilotUS。', 'Cannot create a compatible path; unpack the program into a folder with an English path, e.g. D:\\ShinyPilotUS.'))
+                    try:
+                        # Available in the bundled Windows runtimes, including Python 3.8.
+                        _winapi.CreateJunction(ROOT, alias)
+                    except OSError:
+                        if not os.path.isdir(alias) and not _real_path_usable():
+                            raise RuntimeError(L('无法创建兼容路径，请使用英文目录。', 'Could not create a compatible path. Use an ASCII folder.'))
                 if _alias_usable(alias):
                     os.environ['GBA_AGENT_PATH_ALIAS'] = alias
                 elif not _real_path_usable():

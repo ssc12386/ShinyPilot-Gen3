@@ -197,15 +197,24 @@ class SweetScentRunner:
     def schedule(self, frames):
         """Seeds at the start of each frame after loading the ready state.
         Returns None when the menu advances exactly 1/frame (checked on 600
-        frames), otherwise a recorded list (cached on disk per ready seed)."""
+        frames), otherwise a recorded list for this exact ready state."""
+        from automation.target_status import snapshot
         ready = int(self.c.chain(f"LOAD {SLOT_READY}", "SEED")[1]["seed"], 16)
-        cache = os.path.join(ROOT, "work", f"schedule_{self.rom.code}_{ready:08X}.bin")
+        state = snapshot(self.save_path, self.rom.code).get("state")
+        cache = os.path.join(ROOT, "work", f"schedule_{self.rom.code}_{ready:08X}_{state or 'live'}.bin")
         seeds = []
-        if os.path.exists(cache):
-            raw = open(cache, "rb").read()
-            seeds = list(struct.unpack("<%dI" % (len(raw) // 4), raw))
-        if len(seeds) < 601:
+        if state:
+            try:
+                with open(cache, "rb") as f:
+                    raw = f.read()
+                if 601*4 <= len(raw) <= 5000001*4 and len(raw) % 4 == 0 and int.from_bytes(raw[:4], "little") == ready:
+                    seeds = list(struct.unpack(f"<{len(raw)//4}I", raw))
+            except OSError:
+                pass
+        if not seeds:
             seeds = self._trace(600, cache)
+            if seeds[0] != ready:
+                raise RuntimeError(L("甜甜香气的起始种子已变化，请重新读取当前位置。", "Sweet Scent seed changed. Read the position again."))
         if all(distance(a, b) == 1 for a, b in zip(seeds[:601], seeds[1:601])):
             return None
         if len(seeds) < frames + 1:
@@ -218,9 +227,23 @@ class SweetScentRunner:
         from emulator.controller import IPC
         tmp = os.path.join(IPC, "trace.bin")
         self.c.chain(f"LOAD {SLOT_READY}", f"TRACEFILE {frames} {tmp}", timeout=120 + frames / 40, fast=frames > 3000)
-        raw = open(tmp, "rb").read()
-        open(cache, "wb").write(raw)
-        return list(struct.unpack("<%dI" % (len(raw) // 4), raw))
+        raw = self._read_trace(tmp, frames)
+        self._write_trace(cache, raw)
+        return list(struct.unpack(f"<{frames+1}I", raw))
+
+    @staticmethod
+    def _read_trace(path, frames):
+        with open(path, "rb") as f:
+            raw = f.read()
+        if len(raw) != 4*(frames+1):
+            raise RuntimeError(L("帧记录不完整，请重新读取当前位置。", "Incomplete frame trace. Read the position again."))
+        return raw
+
+    @staticmethod
+    def _write_trace(cache, raw):
+        with open(cache+".tmp", "wb") as f:
+            f.write(raw)
+        os.replace(cache+".tmp", cache)
 
     def _trace_more(self, seeds, frames, cache, resume):
         """Append `frames` frames to the recorded seeds. resume: SLOT_TRACE
@@ -237,13 +260,12 @@ class SweetScentRunner:
             skip = have + 1
         n = frames + (0 if resume else have)
         self.c.chain(*cmds, timeout=120 + n / 40, fast=n > 3000)
-        raw = open(tmp, "rb").read()
-        new = list(struct.unpack("<%dI" % (len(raw) // 4), raw))
-        if new[skip - 1] != seeds[-1]:
+        raw = self._read_trace(tmp, n)
+        new = struct.unpack(f"<{n+1}I", raw)
+        if new[skip - 1] != seeds[-1] or (not resume and new[:skip] != tuple(seeds)):
             raise RuntimeError(L("录制的种子序列接不上，请重新点「读取当前位置」。", "The recorded seed sequence does not line up; click “Read current position” again."))
         seeds.extend(new[skip:])
-        with open(cache, "wb") as f:
-            f.write(struct.pack("<%dI" % len(seeds), *seeds))
+        self._write_trace(cache, struct.pack(f"<{len(seeds)}I", *seeds))
 
     def trainer(self):
         sb2 = md.save_block_address(self.c, self.cfg, 2)
@@ -552,7 +574,7 @@ class SweetScentRunner:
                                           if (lambda r: f"{r.pid:08X}" == row["pid"] and fmt_ivs(r.ivs) == row["ivs"])(
                                               generate_wild(gen, self.tid, self.sid, slots, n, lead))][:3]
         cal = {"offset": off, "offset_agreement": f"{n_off}/{len(rows)}",
-               "offset_shifts": sorted({r_["offset"] for r_ in rows if r_["offset"] != off}, key=str),
+               "offset_shifts": sorted({r_["offset"] for r_ in rows if r_["offset"] not in (None, off)}, key=str),
                "trials": rows, "model_matches": f"{model_ok}/{len(rows)}",
                "species_matches": f"{species_ok}/{len(rows)}",
                "reliable_wrong": sum(1 for r_ in rows if r_["reliable"] and not r_["model_ok"]),
@@ -760,7 +782,7 @@ class SweetScentRunner:
                 # A speed change cannot fill a skipped RNG state. Use only
                 # observed offsets, always relative to this exact generation.
                 options = list(dict.fromkeys([off] + observed + [
-                    o for o in self.cfg["calibration"].get("offset_shifts", []) if abs(o - off) <= 6]))
+                    o for o in self.cfg["calibration"].get("offset_shifts", []) if isinstance(o, int) and abs(o - off) <= 6]))
                 if len(options) == 1:
                     options.extend([off + 1, off - 1])
                 for cycle, actual_frame, retry in self._reopen_scent(ready_seed, original_wait, gen_seed, options):

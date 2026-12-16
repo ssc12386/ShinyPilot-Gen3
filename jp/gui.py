@@ -130,8 +130,8 @@ def map_species(game, method="scent"):
     Returns (title, info_text, [(label, species_id)])."""
     if not os.path.isfile(GAMES[game][2]):
         return (L("尚未导入游戏", "Game not imported"),
-                L("缺少内置游戏文件，请关闭工具后重新打开。",
-                  "Bundled game missing. Close and reopen the tool."), [])
+                L("请把对应的 .gba 游戏文件拖进窗口。",
+                  "Drop the matching .gba game into the window."), [])
     if method == "fish":
         return fish_species(game)
     return scent_species(game)
@@ -148,10 +148,10 @@ def fish_species(game):
         from rng.rom_data import RomData
         from automation.save_info import read_save
         from rng.fishing_model import ROD_NAMES
-        rom = RomData(rom_path)
         if not os.path.exists(sav):
-            return L("当前位置（还没有存档）", "Current location (no save yet)"), L("还没有导入存档：右上角选好游戏版本，再点「导入存档」。", "No save imported yet: pick the game version at the top right, then click “Import save”."), []
+            return L("当前位置（还没有存档）", "Current location (no save yet)"), L("请先点击「导入存档」，也可以直接拖入 .sav 文件。", "Click Import save or drop a .sav file."), []
         info = read_save(sav)
+        rom = RomData(rom_path)
         g, n = info["map"]
         where = rom.map_name(g, n)
         text = f"TID {info['tid']:05d}"
@@ -182,10 +182,10 @@ def scent_species(game):
     try:
         from rng.rom_data import RomData
         from automation.save_info import read_save, hunt_map
-        rom = RomData(rom_path)
         if not os.path.exists(sav):
-            return L("当前位置（还没有存档）", "Current location (no save yet)"), L("还没有导入存档：右上角选好游戏版本，再点「导入存档」。", "No save imported yet: pick the game version at the top right, then click “Import save”."), []
+            return L("当前位置（还没有存档）", "Current location (no save yet)"), L("请先点击「导入存档」，也可以直接拖入 .sav 文件。", "Click Import save or drop a .sav file."), []
         info = read_save(sav)
+        rom = RomData(rom_path)
         where = rom.map_name(*info["map"])
         hm = hunt_map(rom, info)
         text = f"TID {info['tid']:05d}"
@@ -239,12 +239,7 @@ def log_text(parent, height):
 
 
 def append_log(t, text, tag=None):
-    """Follow new lines only while the view is at the bottom, so the user can
-    scroll back up during a long run without being pulled down every second."""
-    at_end = t.yview()[1] >= 0.999
-    t.insert("end", text, tag)
-    if at_end:
-        t.see("end")
+    t.append(text, tag)
 
 
 def scroll_column(parent, width):
@@ -329,7 +324,7 @@ def action_row(page, owner, hint, reset=False):
     """导入存档 / 打开游戏 / 读取当前位置, with the page's short hint beside them."""
     row = tk.Frame(page, bg=BG)
     row.pack(fill="x", padx=12, pady=(12, 0))
-    owner.b_import = flat_button(row, L("⤒  导入存档", "⤒  Import save"), owner.choose_save)
+    owner.b_import = flat_button(row, L("↑  导入存档", "↑  Import save"), owner.choose_save)
     owner.b_import.pack(side="left")
     owner.b_manual = flat_button(row, L("🎮  打开游戏 / 手动定位", "🎮  Open game / set up by hand"), lambda: owner.start("manual"))
     owner.b_manual.pack(side="left", padx=10)
@@ -341,7 +336,7 @@ def action_row(page, owner, hint, reset=False):
 
 
     if reset:
-        owner.b_reset = flat_button(row,L("↻  重启换种子","↻  Restart for new seed"),lambda: owner.start("capture",["--reset-seed"]),"primary")
+        owner.b_reset = flat_button(row,L("重启换种子","Restart for new seed"),lambda: owner.start("capture",["--reset-seed"]),"primary")
         show_reset(owner)
 
 
@@ -356,6 +351,7 @@ def position_bar(page, owner, title, detail):
     owner.save_lbl = tk.Label(bar, text=detail, bg=PANEL, fg="#374151", font=(FONT, 10), anchor="w",
                               justify="left", wraplength=760)
     owner.save_lbl.pack(side="left", fill="x", expand=True, pady=8)
+    owner.save_lbl.bind("<Configure>", lambda e: owner.save_lbl.config(wraplength=max(120, e.width - 8)))
 
 
 def footer_bar(page, owner, app):
@@ -366,7 +362,7 @@ def footer_bar(page, owner, app):
     owner.dot = tk.Label(f, text="●", bg=BG, fg=GREEN, font=(FONT, 12))
     owner.dot.pack(side="left")
     owner.status = tk.Label(f, text=L("就绪", "Ready"), bg=BG, fg=NAVY_DK, font=(FONT, 11))
-    owner.b_run = flat_button(f, L("▶  刷选中目标", "▶  Hunt selected target"), owner.run_selected, "primary")
+    owner.b_run = flat_button(f, L("→  刷选中目标", "→  Hunt selected target"), owner.run_selected, "primary")
     owner.b_run.pack(side="right")
     owner.b_run.config(state="disabled")
     owner.b_stop = flat_button(f, L("■  停止", "■  Stop"), owner.stop)
@@ -432,7 +428,7 @@ def condition_panels(owner, left, first_row=0):
 
     # 个体值条件: folded until clicked
     tk.Frame(p.body, bg=LINE, height=1).pack(fill="x", pady=(14, 0))
-    toggle = tk.Label(p.body, text=L("▸  个体值条件", "▸  IV conditions"), bg=PANEL, fg=NAVY_DK, font=(FONT, 11, "bold"),
+    toggle = tk.Label(p.body, text=L("+  个体值条件", "+  IV conditions"), bg=PANEL, fg=NAVY_DK, font=(FONT, 11, "bold"),
                       cursor="hand2", anchor="w")
     toggle.pack(fill="x", pady=8)
     ivf = tk.Frame(p.body, bg=PANEL)
@@ -459,10 +455,10 @@ def condition_panels(owner, left, first_row=0):
     def flip(_=None):
         if iv_open[0]:
             ivf.pack_forget()
-            toggle.config(text=L("▸  个体值条件", "▸  IV conditions"))
+            toggle.config(text=L("+  个体值条件", "+  IV conditions"))
         else:
             ivf.pack(fill="x", pady=(0, 8), before=sep)
-            toggle.config(text=L("▾  个体值条件", "▾  IV conditions"))
+            toggle.config(text=L("−  个体值条件", "−  IV conditions"))
         iv_open[0] = not iv_open[0]
     toggle.bind("<Button-1>", flip)
     flip()                                   # unfolded at start (user)
@@ -502,9 +498,9 @@ def condition_args(owner):
 
 # data columns of the 预测目标 table; only SHOWN_COLS are displayed (状态 /
 # PID / 闪光 stay in the data: an unusable row is greyed, a shiny one gets ★)
-TABLE_COLS = [("status", L("可用状态", "Status"), 150), ("wait", L("帧数", "Frames"), 90), ("pid", "PID", 90), ("species", L("种类", "Species"), 135),
-              ("lv", L("等级", "Level"), 56), ("gender", L("性别", "Gender"), 58), ("nature", L("性格", "Nature"), 90),
-              ("ability", L("特性", "Ability"), 116), ("ivs", L("个体值", "IVs"), 205), ("shiny", L("闪光", "Shiny"), 44), ("eta",L("预计用时","Est. time"),95)]
+TABLE_COLS = [("status", L("可用状态", "Status"), 150), ("wait", L("帧数", "Frames"), 82), ("pid", "PID", 90), ("species", L("种类", "Species"), 135),
+              ("lv", L("等级", "Level"), L(56, 62)), ("gender", L("性别", "Gender"), L(58, 76)), ("nature", L("性格", "Nature"), 90),
+              ("ability", L("特性", "Ability"), 116), ("ivs", L("个体值", "IVs"), 205), ("shiny", L("闪光", "Shiny"), 44), ("eta",L("预计用时","Est. time"),88)]
 SHOWN_COLS = ("wait", "eta", "species", "lv", "gender", "nature", "ability", "ivs")
 
 
@@ -517,28 +513,50 @@ def target_table(owner, right, cols, intro, display=None):
         from hunt_ui import Tools
         owner.tools = Tools(owner,p.head,flat_button,PANEL,GREEN,FONT)
     else:
-        owner.b_refresh = flat_button(p.head, L("↻  刷新目标", "↻  Refresh targets"), lambda: owner.start("capture"))
+        owner.b_refresh = flat_button(p.head, L("刷新目标", "Refresh targets"), lambda: owner.start("capture"))
         owner.b_refresh.config(padx=14, pady=4, font=(FONT, 10, "bold"))
         owner.b_refresh.pack(side="right")
     logbox = tk.Frame(p.body, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
     logbox.pack(side="bottom", fill="x", pady=(12, 0))
-    toggle = tk.Label(logbox, text=L("▸  运行日志", "▸  Run log"), bg=PANEL, fg=NAVY_DK, font=(FONT, 11, "bold"),
+    toggle = tk.Label(logbox, text=L("+  运行日志", "+  Run log"), bg=PANEL, fg=NAVY_DK, font=(FONT, 11, "bold"),
                       cursor="hand2", anchor="w", padx=12, pady=8)
     toggle.pack(fill="x")
     logf = tk.Frame(logbox, bg=PANEL, padx=8)
-    owner.out = log_text(logf, 9)
-    # the run log starts empty (user); intro text not shown
+    from run_feedback import RunLog
+    owner.out = RunLog(owner, log_text(logf, 9))
+    # Keep prediction rows visible on laptops without changing the normal layout.
+    auto_folded = False
+
+    def fit_log(event):
+        nonlocal auto_folded
+        if event.height < 2:
+            return
+        if event.height < 220 and log_open[0] and not auto_folded:
+            flip()
+            auto_folded = True
+        elif event.height >= 220 and auto_folded:
+            if not log_open[0]:
+                flip()
+            auto_folded = False
+        lines = min(9, max(1, (event.height - 215) // 16))
+        if int(owner.out.view["height"]) != lines:
+            owner.out.view.configure(height=lines)
+
+    p.body.bind("<Configure>", fit_log, add="+")
 
     log_open = [False]
 
-    def flip(_=None):
+    def flip(event=None):
+        nonlocal auto_folded
+        if event is not None:
+            auto_folded = False
         if log_open[0]:
             logf.pack_forget()
-            toggle.config(text=L("▸  运行日志", "▸  Run log"))
+            toggle.config(text=L("+  运行日志", "+  Run log"))
         else:
             logf.pack(fill="both", expand=True, pady=(0, 8))
-            toggle.config(text=L("▾  运行日志", "▾  Run log"))
-            owner.out.see("end")
+            toggle.config(text=L("−  运行日志", "−  Run log"))
+            owner.out.view.see("end")
         log_open[0] = not log_open[0]
     toggle.bind("<Button-1>", flip)
     flip()                                   # unfolded at start (user)
@@ -556,6 +574,16 @@ def target_table(owner, right, cols, intro, display=None):
     tree.tag_configure("unavailable", background="#eeeeee", foreground="#9a9a9a")
     sb = ttk.Scrollbar(wrap, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=sb.set)
+    if not display:
+        tree.column("ivs", minwidth=165)
+        horizontal = ttk.Scrollbar(wrap, orient="horizontal", command=tree.xview)
+        def update_scroll(first, last):
+            horizontal.set(first, last)
+            if float(first) <= 0 and float(last) >= 1:
+                horizontal.pack_forget()
+            elif not horizontal.winfo_manager():
+                horizontal.pack(side="bottom", fill="x", before=tree)
+        tree.configure(xscrollcommand=update_scroll)
     tree.pack(side="left", fill="both", expand=True)
     sb.pack(side="right", fill="y")
     return tree
@@ -625,7 +653,7 @@ class App:
         self.manual_control = False
 
         self._header()
-        # one window, three pages: switching never opens another window
+        # one window, four pages: switching never opens another window
         self.nb = ttk.Notebook(root, style="Pages.TNotebook")
         self.nb.pack(fill="both", expand=True, padx=12)
         page = self.page_wild = tk.Frame(self.nb, bg=BG)
@@ -694,25 +722,46 @@ class App:
         h = tk.Frame(self.root, bg=PANEL)
         h.pack(fill="x")
         try:                                 # smooth (pre-rendered, anti-aliased) poké ball
-            self.ball_img = tk.PhotoImage(file=os.path.join(ROOT, "assets", "pokeball.png"))
+            self.ball_img = tk.PhotoImage(file=os.path.join(os.path.dirname(ROOT), "pilot_ball.png"))
             tk.Label(h, image=self.ball_img, bg=PANEL).pack(side="left", padx=(18, 8), pady=8)
         except tk.TclError:
             tk.Label(h, text="●", bg=PANEL, fg="#e3412f", font=(FONT, 20)).pack(side="left", padx=(18, 8))
         tk.Label(h, text=APP_NAME + "  v0.0.5", bg=PANEL, fg=NAVY_DK, font=(FONT, 19, "bold")).pack(side="left")
+        self.export_button = flat_button(h, L("一键导出", "Quick export"), self.export_save, "link")
+        self.export_button.config(font=(FONT, 10, "bold"), padx=8, pady=5)
+        self.export_button.pack(side="left", padx=12)
         self.header_game = tk.StringVar()
         self.header_box = ttk.Combobox(h, textvariable=self.header_game, state="readonly", width=14,
                                        font=(FONT, 12))
         self.header_box.pack(side="right", padx=(8, 20))
         self.header_box.bind("<<ComboboxSelected>>", lambda e: self.change_game())
+        self.region_box = ttk.Combobox(h, state="readonly", width=5, font=(FONT, 11),
+                                       values=(L("日版", "JP"), L("美版", "US")))
+        self.region_box.pack(side="right", padx=(8, 0))
         tk.Label(h, text=L("游戏版本", "Game version"), bg=PANEL, fg=NAVY_DK, font=(FONT, 12, "bold")).pack(side="right")
-        tk.Label(h, text=L("b站Ja5sWi3", "bilibili Ja5sWi3"), bg=PANEL, fg="#5b6478", font=(FONT, 16, "bold")).pack(side="right", padx=(0, 32))
+        credit = tk.Label(h, text=L("b站Ja5sWi3", "bilibili Ja5sWi3"), bg=PANEL, fg="#5b6478", font=(FONT, 16, "bold"))
+        credit.pack(side="right", padx=(0, 18))
         self.lang_var = tk.StringVar(value=LANGS[LANG])
         lang_box = ttk.Combobox(h, textvariable=self.lang_var, state="readonly", width=8, font=(FONT, 11),
                                 values=list(LANGS.values()))
-        lang_box.pack(side="right", padx=(0, 24))
+        lang_box.pack(side="right", padx=(0, 14))
         lang_box.bind("<<ComboboxSelected>>", lambda e: self.change_language())
+
+        def fit_header(event):
+            if event.width < 1120 and credit.winfo_manager():
+                credit.pack_forget()
+            elif event.width >= 1120 and not credit.winfo_manager():
+                credit.pack(side="right", padx=(0, 18), before=lang_box)
+
+        h.bind("<Configure>", fit_header)
         tk.Label(h, text="🌐", bg=PANEL, fg=NAVY_DK, font=(FONT, 12)).pack(side="right", padx=(0, 4))
         tk.Frame(self.root, bg=LINE, height=1).pack(fill="x")
+
+    def export_save(self):
+        self.flow.export(self.current_page())
+
+    def export_notice(self, path):
+        messagebox.showinfo(L("存档已导出", "Save exported"), str(path), parent=self.root)
 
     def import_game(self):
         from tkinter import filedialog
@@ -777,10 +826,11 @@ class App:
         self.root.destroy()
         env = dict(os.environ)
         env.pop("SHINY_PILOT_LANG", None)
+        env.pop("SHINY_PILOT_US_LANG", None)
         if getattr(sys, "frozen", False):
             subprocess.Popen([sys.executable], cwd=ROOT, env=env)
         else:
-            subprocess.Popen([sys.executable, os.path.join(ROOT, "gui.py")], cwd=ROOT, env=env)
+            subprocess.Popen([sys.executable, os.path.join(os.path.dirname(ROOT), "run.py"), "jp"], cwd=ROOT, env=env)
         sys.exit(0)
 
     def _conditions(self, left):
@@ -842,13 +892,15 @@ class App:
         self.refresh_run_button()
         self.log(L("\n已切换到 ", "\nSwitched to ") + self.game.get() + "\n")
 
-    def choose_save(self):
+    def choose_save(self, path=None):
         if self.any_running():
             messagebox.showinfo(L("请稍候", "Please wait"), L("请先停止当前任务，再导入存档。", "Stop the running task before importing a save."))
             return
         from tkinter import filedialog
         from automation.save_info import read_save
-        path = filedialog.askopenfilename(title=L("导入 .sav 存档（随后可以打开游戏手动定位）", "Import a .sav save (then open the game to set up by hand)"),
+        if path is None and hasattr(self, "quick") and not self.quick.can_replace_save():
+            return
+        path = path or filedialog.askopenfilename(title=L("导入 .sav 存档（随后可以打开游戏手动定位）", "Import a .sav save (then open the game to set up by hand)"),
                                           filetypes=[(L("GBA 存档", "GBA save"), "*.sav"), (L("所有文件", "All files"), "*.*")])
         if not path:
             return
@@ -874,9 +926,13 @@ class App:
         except (OSError, ValueError) as e:
             messagebox.showerror(L('导入失败', 'Import failed'), str(e))
             return
-        self.log(L(f"\n已导入: {path}\n原文件不变；旧存档与就绪点已备份到 {backup}\n请点「打开游戏 / 手动定位」。\n", f"\nImported: {path}\nThe original file is unchanged; the old save and ready point were backed up to {backup}\nNow click “Open game / set up by hand”.\n"))
+        self.log(L(f"\n已导入: {path}\n原文件不变；旧存档与就绪点已备份到 {backup}\n\n", f"\nImported: {path}\nThe original file is unchanged; the old save and ready point were backed up to {backup}\n\n"))
         self.switch_game()
         self.invalidate_other_page(self)
+        if hasattr(self, "quick"):
+            self.quick.imported(code)
+        self.log(L("请点「打开游戏 / 手动定位」。\n", "Click Open game / set up by hand.\n"))
+        return True
 
     def invalidate_other_page(self, source):
         # The two pages share one emulator and one manual session per game.
@@ -1020,6 +1076,7 @@ class App:
         args += extra or []
         self.reset_search = "--reset-seed" in args
         self.mode = mode
+        self.out.begin(mode)
         self.wait_progress.begin(args)
         self.log("\n" + "─" * 70 + L("\n条件: ", "\nConditions: ") + " ".join(args) + "\n")
         env = child_env(dict(os.environ, PYTHONIOENCODING="utf-8"))
@@ -1131,10 +1188,11 @@ class App:
                     if not getattr(self.proc, 'released', True):
                         error = L('模拟器连接或任务已变化，已取消刷取。请确认游戏窗口和 Lua 状态后重新读取当前位置。', 'Emulator connection or task changed. Check the game and Lua, then read the position again.')
                     elif self.proc.returncode and not getattr(self.proc, 'cancelled', False):
-                        error = L('搜索异常结束，请查看运行日志并重新读取当前位置。', 'Search failed. Check the log and read the position again.')
+                        error = L('搜索中断，请重新读取当前位置。', 'Search interrupted. Read the position again.')
                     self.proc = None
                     if error:
                         self.discard_predictions()
+                        self.out.end("stop")
                         self.busy(False, error)
                         self.log(error + "\n", "err")
                         continue
@@ -1146,6 +1204,7 @@ class App:
                     continue
                 if line is None:
                     if getattr(self.proc, "cancelled", False):
+                        self.out.end("stop")
                         released = getattr(self.proc, "released", True)
                         self.proc = None
                         self.hit = False
@@ -1157,6 +1216,8 @@ class App:
                         self.busy(False, msg)
                         continue
                     code = self.proc.returncode if self.proc else 0
+                    if hasattr(self, "quick"):
+                        self.quick.completed(self, code)
                     self.tools.ended(code)
                     self.proc = None
                     msg = None
@@ -1170,14 +1231,11 @@ class App:
                     if self.mode in ("search", "capture"):
                         if code != 0:
                             self.discard_predictions()
-                            msg = L('准备或校准失败，请检查位置和菜单', 'Preparation or calibration failed; check the position and the menu')
-                            messagebox.showerror(L('准备或校准失败', 'Preparation or calibration failed'), getattr(self, 'last_note', '') or
-                                                 L('任务未完成，请查看运行日志。', 'The task did not finish; see the run log.'))
                         elif self.rows:
                             msg = L(f"找到 {len(self.rows)} 个目标 — 点选你想要的那只", f"Found {len(self.rows)} targets — pick the one you want")
                         else:
                             msg = L("没有找到目标", "No targets found")
-                            reason = getattr(self, "last_note", "") or L("没有收到任何结果（请看下方运行日志）", "No results came back (see the run log below)")
+                            reason = getattr(self, "last_note", "") or L("当前范围内没有符合条件的目标。", "No matches in the current range.")
                             if not self.tools.auto_run: messagebox.showwarning(L("没有预测目标", "No predicted targets"), reason.strip() +
                                                    L("\n\n可以：扩大「搜索范围」、去掉一些条件（例如个体值“等于”），再搜索一次。", "\n\nYou can widen the “Search range” or drop some conditions (e.g. IVs set to “=”) and search again."))
                     if self.mode == "run" and code != 0:
@@ -1185,10 +1243,14 @@ class App:
                         msg = getattr(self, "last_note", "").strip()
                         if not msg:
                             msg = (L("未命中所选目标，请刷新后重试", "Target missed. Refresh and retry.")
-                                   if code == 2 else L("执行失败，请查看运行日志", "Run failed. Check the log."))
+                                   if code == 2 else L("请检查游戏画面，重新读取当前位置。", "Check the game and read the position again."))
                         if self.executing_row is not None and self.executing_row < len(self.rows):
                             self.rows[self.executing_row]["unavailable"] = msg
                             self.refresh_target_status()
+                    if code:
+                        msg = self.out.failed(self.mode, getattr(self, "last_note", ""), code)
+                    else:
+                        self.out.end()
                     self.last_note = ""
                     self.busy(False, msg or (L("完成", "Done") if code == 0 else L("已结束", "Finished")))
                     continue
@@ -1320,6 +1382,12 @@ class App:
         self.save_lbl.config(text=L(f"TID {data['tid']:05d}   SID {data['sid']:05d}"
                                   "      换了位置后再点「读取当前位置」", f"TID {data['tid']:05d}   SID {data['sid']:05d}      Click “Read current position” again after moving"))
 
+        if data.get('method') == 'fish' and data.get('feebas_tile') is not None:
+            tile = (L('当前水格可钓到丑丑鱼。可在上方选择丑丑鱼。', 'Feebas tile confirmed. Select Feebas above.')
+                    if data['feebas_tile'] else
+                    L('普通钓点。要钓丑丑鱼，请换一个水格后重新读取。', 'Regular tile. For Feebas, face a different tile and read again.'))
+            self.save_lbl.config(text=tile)
+
     def refresh_run_button(self):
         selected = self.tree.selection()
         ready = not getattr(self.proc, "cancelled", False) and not getattr(self, "pending_run", None) and (not self.proc or self.searching()) and bool(selected) and \
@@ -1402,7 +1470,7 @@ class App:
             text = L('★ 闪光已命中，脚本已停止，可直接手动捕捉', '★ Shiny hit! The script has stopped; catch it by hand') if self.manual_control else L('★ 命中目标！模拟器已暂停在遭遇画面', '★ Target hit! The emulator is paused on the encounter screen')
             text = getattr(self, "handoff_warning", "") or text
             self.hit = False
-        self.status.config(text=text)
+        self.status.config(text=text, fg=RED if self.out.issue else NAVY_DK)
 
     def stop(self):
         if self.proc:
@@ -1431,7 +1499,7 @@ class App:
         close_when_ready()
 
 
-def run_gui():
+def run_gui(setup=None):
     from app_paths import initialize
     initialize()
     root = tk.Tk()
@@ -1440,6 +1508,8 @@ def run_gui():
     except tk.TclError:
         pass
     app = App(root)
+    if setup:
+        setup(app)
     if os.environ.get("GBA_GUI_DEMO"):  # sample rows, only for screenshots/docs
         for w, p, pid, sp, lv, g, n, iv in [
                 (598, "B25698D6", "9B8C843B", 290, 4, "F", L("温顺", "Gentle"), [21, 5, 22, 12, 19, 6]),

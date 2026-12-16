@@ -19,6 +19,47 @@ MENU_FRAMESKIP_0 = 40350      # 设置/速度/跳帧/0 … 9 = 40350 … 40359
 MENU_SYNC_SPEED = 40017      # 设置/速度/同步模拟器速度 (a toggle: on = normal 1x speed)
 
 
+def running_vba_pids():
+    """Find VBA candidates without depending on newer PowerShell cmdlets.
+
+    The caller must still compare full paths. close_for_relaunch also rechecks
+    the image on the open handle before sending a normal window close.
+    """
+    from worker_control import win, close
+
+    class ProcessEntry(ctypes.Structure):
+        _fields_ = [
+            ("size", W.DWORD), ("usage", W.DWORD), ("pid", W.DWORD),
+            ("heap", ctypes.c_size_t), ("module", W.DWORD), ("threads", W.DWORD),
+            ("parent", W.DWORD), ("priority", W.LONG), ("flags", W.DWORD),
+            ("name", W.WCHAR * 260),
+        ]
+
+    snapshot = win('CreateToolhelp32Snapshot', W.HANDLE, W.DWORD, W.DWORD)
+    # These functions are reused across calls. Use a stable argtype instead of
+    # retaining pointers to a previous call's local ProcessEntry class.
+    first = win('Process32FirstW', W.BOOL, W.HANDLE, W.LPVOID)
+    following = win('Process32NextW', W.BOOL, W.HANDLE, W.LPVOID)
+    handle = snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if handle == W.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        entry = ProcessEntry()
+        entry.size = ctypes.sizeof(entry)
+        pids = []
+        present = first(handle, ctypes.byref(entry))
+        while present:
+            if entry.name.lower() == 'vba-rr.exe':
+                pids.append(entry.pid)
+            present = following(handle, ctypes.byref(entry))
+        error = ctypes.get_last_error()
+        if error != 18:  # ERROR_NO_MORE_FILES
+            raise ctypes.WinError(error)
+        return pids
+    finally:
+        close(handle)
+
+
 def close_for_relaunch(pid, expected_exe):
     """Only a normal VBA exit saves the keyboard profile accepted in its UI.
     Wait for *this* process to flush vba.ini before the next launcher reads it.
@@ -214,6 +255,7 @@ class VbaProcess:
         # helper emulators get their own IPC folder (the Lua bridge reads it
         # from GBA_AGENT_IPC_BASE in its environment)
         self.ipc_base = ipc_base
+        self.helper = bool(ipc_base and os.path.basename(ipc_base).startswith("helper"))
         self.env = dict(os.environ, GBA_AGENT_IPC_BASE=ipc_base) if ipc_base else None
         self.proc = None
         self.main = None
@@ -223,6 +265,14 @@ class VbaProcess:
         self.background = os.environ.get("GBA_AGENT_BACKGROUND") == "1"
 
     def _spawn(self, args):
+        # VBA-RR stores unnamed Lua snapshots as snluaNN in the OS temp
+        # folder. Isolate them just like IPC so two running ROMs cannot
+        # load one another's snapshots. Only this child inherits the change.
+        runtime = self.ipc_base or os.environ.get('GBA_AGENT_IPC_BASE')
+        if runtime:
+            scratch = os.path.join(runtime, 'vba-tmp')
+            os.makedirs(scratch, exist_ok=True)
+            self.env = dict(self.env or os.environ, TEMP=scratch, TMP=scratch)
         if self.background:
             return HiddenProcess(args, self.cwd, self.env)
         return subprocess.Popen(args, cwd=self.cwd, env=self.env)
@@ -236,7 +286,7 @@ class VbaProcess:
         try:
             with open(ini, "rb") as f:
                 text = f.read().decode("mbcs")
-            want = "renderMethod=0" if self.background else "renderMethod=1"
+            want = "renderMethod=0" if self.background or self.helper else "renderMethod=1"
             new = re.sub(r"(?m)^renderMethod=.*$", want, text)
             # normal 1x speed while the player watches or plays; the hunting
             # steps switch it off themselves (Controller.set_fast). Background
@@ -275,10 +325,11 @@ class VbaProcess:
             kernel.SetDllDirectoryW(previous.value or None)
         t0 = time.time()
         while time.time() - t0 < timeout:
-            mains = [h for h in _windows(self.proc.pid) if u.GetMenu(h)]
-            if mains:
-                self.main = mains[0]
+            self.main = _main_window(self.proc.pid)
+            if self.main:
                 return self
+            if self.proc.poll() is not None:
+                break
             time.sleep(0.2)
         raise RuntimeError("VBA-RR main window did not appear")
 
