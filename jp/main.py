@@ -25,6 +25,8 @@ if not getattr(sys, 'frozen', False):
 from emulator.controller import Controller, BridgeError  # noqa: E402
 from rng.pokemon import parse_nature, STATS  # noqa: E402
 from rng.shiny_search import Criteria  # noqa: E402
+from rng.wild_candidates import iv_options
+from automation.wild_retry import ticket, verified_targets
 import ability_names as abilities
 from frame_range import DEFAULT_FRAMES
 from i18n import L  # noqa: E402
@@ -84,7 +86,8 @@ def parse_args():
     ap.add_argument("--out-dir", help="where the finished .sav is written")
     # 御三家刷闪 (FireRed / LeafGreen JP, standing in front of a ball in Oak's lab)
     ap.add_argument("--starter", action="store_true", help="starter shiny hunt instead of Sweet Scent")
-    ap.add_argument("--reset-seed", action="store_true")
+    ap.add_argument("--reset-seed", action="store_true", help="Start with a new seed")
+    ap.add_argument("--auto-reseed", action="store_true", help="Restart after each empty search")
     ap.add_argument("--static", action="store_true", help="static shiny hunt: static / gift Pokemon, auto-recognised")
     ap.add_argument("--prize", type=int, help="static hunt: Game Corner prize menu index 0-4")
     ap.add_argument("--target", help="static hunt: the target key picked in the window (checked against the position)")
@@ -255,8 +258,15 @@ class SelectedCriteria(Criteria):
     def __init__(self, row):
         super().__init__()
         self.row = row
+        self.original = Criteria(**row["retry"]["criteria"]) if row.get("retry") else None
 
     def match(self, candidate):
+        if self.row.get("iv_verified"):
+            # A different possible IV roll of this same PID is not the selected one.
+            if [candidate.ivs[k] for k in STATS] != self.row["ivs"]:
+                return False
+        if self.original is not None and not self.original.match(candidate):
+            return False
         verify_encounter(self.row, candidate.pid, candidate.species, candidate.level,
                          candidate.ivs, candidate.shiny)
         return True
@@ -316,6 +326,9 @@ def run_static(a, crit):
             say(L("[手动定位] 然后回到助手点击「读取当前位置」。", "[Manual setup] Then come back and click “Read current position”."))
         return
 
+    auto_reseed = getattr(a, "auto_reseed", False)
+    reseeding = a.reset_seed or auto_reseed
+
     def list_rows(r):
         snap = S.snapshot(a.rom, code)
         cfg = r.cfg
@@ -338,8 +351,8 @@ def run_static(a, crit):
         for w, press, p, ability in matches:
             n += 1
             say("ROW	" + json.dumps(dict(r.row(w, press, p, snap), ability_id=ability), ensure_ascii=False))
-        if not n and a.reset_seed:
-            return
+        if not n and auto_reseed:
+            return 0
         if not n:
             say(L(f"[搜索] 在 {a.max_wait} 帧内没有满足条件的目标; 请扩大搜索范围或放宽条件", f"[Search] Within {a.max_wait} frames no targets meet the conditions; widen the search range or loosen the conditions"))
         else:
@@ -347,7 +360,7 @@ def run_static(a, crit):
 
         return n
 
-    if a.reset_seed and (not code.startswith(("BPR","BPG","AXV","AXP")) or not 1<=a.max_wait<=5000000 or not a.target):
+    if reseeding and (a.target_wait is not None or not a.search_only or not code.startswith(("BPR","BPG","AXV","AXP")) or not 1<=a.max_wait<=5000000 or not a.target):
         say(L("[错误] 重启换种子需要选择支持的目标和有效的帧数。","[Error] Choose a supported target and valid frame range."))
         sys.exit(1)
     from static_reseed import repeat
@@ -367,15 +380,13 @@ def run_static(a, crit):
                                    close_menus=close_menus)
             r = S.StaticRunner(a.rom, c)
             previous_seed=r.cfg.get("boot_seed") if r.cfg else None
-            r.segment_capture = not a.reset_seed
+            r.segment_capture = not reseeding
             first = min(20000,a.max_wait) if r.segment_capture else a.max_wait
             r.refresh(a.prize, max(first, max(S.CAL_WAITS)), expect=a.target)
-            if a.reset_seed:
-                if previous_seed is not None:
-                    r.cfg["boot_seed"]=previous_seed
-                repeat(r,a,boot_to_overworld,list_rows)
-            else:
-                list_rows(r)
+            if previous_seed is not None and reseeding:
+                r.cfg["boot_seed"] = previous_seed
+            if a.reset_seed or (not list_rows(r) and auto_reseed):
+                repeat(r, a, boot_to_overworld, list_rows)
             c.chain(f"LOAD {S.SLOT_READY}", "QUIT")
             ms.record_ready_session(a.rom, code)
             if a.target in S.TV_ROAMERS:
@@ -404,14 +415,14 @@ def run_static(a, crit):
         if a.target_wait is None:
             if not saved.get("calibration") or S.snapshot(a.rom, code).get("error"):
                 raise RuntimeError(L("还没有读取过站在目标前的状态（或存档已更换），请先点「读取当前位置」。", "The state standing at the target has not been read yet (or the save changed); click “Read current position” first."))
-            if not a.reset_seed and a.max_wait > saved.get("sched_len", 10 ** 9) - 1 and saved.get("per_frame") != "1":
+            if not reseeding and a.max_wait > saved.get("sched_len", 10 ** 9) - 1 and saved.get("per_frame") != "1":
                 a.max_wait = saved["sched_len"] - 1
                 say(L(f"[搜索] 这里的种子序列只录制了 {a.max_wait} 帧；更大的范围请重新点「读取当前位置」。", f"[Search] The seed sequence here was recorded for only {a.max_wait} frames; click “Read current position” again for a larger range."))
             r = S.StaticRunner(a.rom, Offline())
             short = saved.get("per_frame")!="1" and a.max_wait >= saved.get("sched_len",0)
-            if not short and list_rows(r):
+            if not a.reset_seed and not short and list_rows(r):
                 return
-            if not a.reset_seed:
+            if not reseeding:
                 return
             def verify_live(bridge):
                 live = S.StaticRunner(a.rom,bridge)
@@ -423,7 +434,7 @@ def run_static(a, crit):
             r = S.StaticRunner(a.rom,c)
             if short:
                 r.refresh(a.prize,max(a.max_wait,max(S.CAL_WAITS)),expect=a.target)
-            if not short or not list_rows(r):
+            if a.reset_seed or not short or not list_rows(r):
                 repeat(r,a,boot_to_overworld,list_rows)
             c.chain(f"LOAD {S.SLOT_READY}","QUIT")
             ms.record_ready_session(a.rom,code)
@@ -457,7 +468,7 @@ def run_static(a, crit):
                 a.keep_open = True
             except Exception:
                 pass
-            if a.capture_current or a.reset_seed:
+            if a.capture_current or reseeding:
                 # A failed capture may have overwritten slot 3, but the
                 # calibration and checkpoint can still belong to the old target.
                 with open(ms.SESSION, encoding="utf-8") as stream:
@@ -729,8 +740,8 @@ def main():
     from automation.save_info import file_hash
     sav = os.path.splitext(a.rom)[0] + ".sav"
     code0 = RomData(a.rom).code
-    if a.reset_seed:
-        if not a.capture_current or not a.search_only or not code0.startswith(("AXV","AXP","BPR","BPG")) or not 30<=a.max_wait<=5000000:
+    if a.reset_seed or a.auto_reseed:
+        if not (a.capture_current or a.ready_id) or not a.search_only or not code0.startswith(("AXV","AXP","BPR","BPG")) or not 30<=a.max_wait<=5000000:
             sys.exit(L("换种子仅支持火红、叶绿、红宝石、蓝宝石，野生搜索范围为 30～5000000 帧。","Use FireRed, LeafGreen, Ruby or Sapphire with a wild range of 30–5000000 frames."))
         a.min_wait=30
     cfg0 = md.load_cfg(code0)
@@ -902,16 +913,18 @@ def main():
                 import json
                 from rng.pokemon import nature_short
                 n_found = 0
-                _, it = r.candidates(crit, a.min_wait, a.max_wait, 0, slots,
+                ready_seed, it = r.candidates(crit, a.min_wait, a.max_wait, 0, slots,
                                      progress=lambda w, m: say(L(f"[进度] 已搜索 {w}/{m} 帧", f"[Progress] Searched {w}/{m} frames")))
-                for w, press, p, ability in ability_targets(r.rom, it, a.ability_id, a.limit):
+                eligible = ability_targets(r.rom, it, a.ability_id, 0)
+                for w, press, p, ability in verified_targets(
+                        r, eligible, crit, ready_seed, slots, fishing, a.limit, say):
                     n_found += 1
                     say(f"wait={w:6d} press={press:08X} {r._describe(p, slots)}")
                     if a.table:  # machine-readable row for the GUI
                         say("ROW\t" + json.dumps({
                             "wait": w, "press": f"{press:08X}", "pid": f"{p.pid:08X}",
                             "nature": nature_short(p.nature), "ivs": [p.ivs[k] for k in STATS],
-                            "iv_options": [[v.ivs[k] for k in STATS] for v in p.variants],
+                            "iv_options": iv_options(p), "iv_verified": getattr(p, "iv_verified", False), **ticket(p, crit, a),
                             "species": r.rom.name(p.species) if p.species is not None else "",
                             "species_id": p.species, "ability_id": ability, "level": p.level, "gender": p.gender,
                             "letter": letter_name(letter_of(p.pid)) if p.species == UNOWN else None,
@@ -919,21 +932,23 @@ def main():
                             "snapshot":target_snapshot,
                             "shiny": p.shiny}, ensure_ascii=False))
                 return n_found
-            if a.reset_seed:
+            found = 0 if a.reset_seed else search(r)
+            if not found and (a.reset_seed or a.auto_reseed):
                 from wild_reseed import repeat_wild
-                repeat_wild(r,a,fishing,boot_to_overworld,search)
-            elif not search(r):
+                found = repeat_wild(r, a, fishing, boot_to_overworld, search)
+            if not found:
                 say(L(f"[搜索] 在 {a.max_wait} 帧内没有满足条件的目标; 请扩大搜索范围或放宽条件", f"[Search] Within {a.max_wait} frames no targets meet the conditions; widen the search range or loosen the conditions"))
             if a.capture_current or a.ready_id:
                 from automation.manual_session import record_ready_session
                 c.chain('LOAD 2', 'QUIT')
                 record_ready_session(a.rom, code)
                 a.keep_open = True
-                say(L('[列表] 搜索完成，尚未执行目标。请在表格中选中一行，再点「刷选中目标」。', '[List] Search finished; nothing has run yet. Select a row in the table, then click “Hunt selected target”.'))
+                if found:
+                    say(L('[列表] 搜索完成，尚未执行目标。请在表格中选中一行，再点「刷选中目标」。', '[List] Search finished; nothing has run yet. Select a row in the table, then click “Hunt selected target”.'))
             return
         c.wild_handoff = True
         if a.target_wait is not None:
-            # run exactly one previously listed target (wait = frames after the ready state)
+            # Revalidate the selected frame first. Only conditional rows enable retries.
             selected = SelectedCriteria(a.target_row) if a.target_row else Criteria()
             result = r.hunt(selected, a.target_wait, a.target_wait, 1, pause_on_success=not a.no_pause, release_on_shiny=a.release_on_shiny)
         else:

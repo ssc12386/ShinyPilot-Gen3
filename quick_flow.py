@@ -28,7 +28,7 @@ def open_session():
     return None, None
 
 
-def read_progress(battery, original):
+def read_progress(battery, original, *, require_change=True):
     if not battery.is_file():
         raise ValueError(L('请先在游戏菜单里保存，等保存结束再导出。',
                            'Save in the game first and wait for saving to finish.'))
@@ -43,7 +43,7 @@ def read_progress(battery, original):
         raise ValueError(L('游戏正在保存，请稍后重试。', 'Saving in progress. Try again shortly.'))
     if previous and (battery.stat().st_mtime_ns < original.stat().st_mtime_ns or
                      any(current[key] != previous[key] for key in ('tid', 'sid')) or
-                     raw == original.read_bytes()[:len(raw)]):
+                     (require_change and raw == original.read_bytes()[:len(raw)])):
         raise ValueError(L('存档尚未更新。请在游戏菜单中保存后再导出。',
                            'No new progress yet. Save from the game menu before exporting.'))
     return raw
@@ -80,11 +80,18 @@ class QuickFlow:
         if warnings:
             self.root.after_idle(self.warn, '\n'.join(warnings[:5]))
 
+    def restart_if_managed(self, target):
+        """Ask the single-instance launcher to restart after the current GUI exits."""
+        import os
+        if os.environ.get('SHINY_PILOT_MANAGED') == '1':
+            self.eggs.detach()
+            self.root.destroy()
+            raise SystemExit(5100 + 2 * int(target == 'us'))
+
     def change_region(self, event=None):
         import os
         import subprocess
         import sys
-        from i18n import LANG
         index = self.app.region_box.current()
         target = ('jp', 'us')[index]
         self.app.region_box.current(int(self.region == 'us'))
@@ -92,8 +99,9 @@ class QuickFlow:
             return
         if self.app.any_running():
             return self.warn(L('请先停止正在运行的任务。', 'Stop the running task first.'))
+        self.restart_if_managed(target)
         base = Path(__file__).resolve().parent
-        env = dict(os.environ, SHINY_PILOT_LANG=LANG, SHINY_PILOT_US_LANG=LANG)
+        env = dict(os.environ)
         for key in ('SHINY_PILOT_VIEWS', 'GBA_AGENT_IPC_BASE', 'GBA_AGENT_PATH_ALIAS'):
             env.pop(key, None)
         launcher = env.get('SHINY_PILOT_EXE')
@@ -116,8 +124,9 @@ class QuickFlow:
     def open_folder(self):
         import os
         try:
-            save_export.EXPORTS.mkdir(exist_ok=True)
-            os.startfile(str(save_export.EXPORTS))
+            folder = getattr(self, 'export_folder', save_export.EXPORTS)
+            folder.mkdir(exist_ok=True)
+            os.startfile(str(folder))
         except OSError as exc:
             self.warn(str(exc))
 
@@ -150,6 +159,21 @@ class QuickFlow:
                 else:
                     p.on_game()
         self.app.sync_header_game()
+
+    def choose_save(self, page):
+        if self.handling or self.app.any_running():
+            return
+        if not self.rom(page):
+            return self.warn(L('请先拖入对应游戏，再导入存档。', 'Drop the matching game before importing a save.'))
+        if not hasattr(self, 'confirm_game_change') and not self.can_replace_save():
+            return
+        if self.eggs.active():
+            return self.warn(L('请先在孵蛋游戏中保存，再关闭孵蛋窗口。', 'Save and close the breeding game first.'))
+        path = filedialog.askopenfilename(parent=self.root,
+            title=L('导入存档后自动打开游戏', 'Import save and launch game'),
+            filetypes=[(L('GBA 存档', 'GBA save'), '*.sav')])
+        if path:
+            self.import_save(page, Path(path), True)
 
     def choose(self):
         if self.app.any_running():
@@ -209,8 +233,6 @@ class QuickFlow:
     def import_save(self, page, path, launch):
         if self.app.any_running() or self.eggs.active() or not self.rom(page):
             return
-        if page is not self.eggs and not self.can_replace_save():
-            return
         try:
             if path.stat().st_size not in (65536, 65552, 131072, 131088):
                 raise ValueError(L('请选择有效的三代 .sav 存档。','Choose a valid Gen III .sav file.'))
@@ -219,6 +241,9 @@ class QuickFlow:
             code = self.gui.GAMES[page.game.get()][1]
             if info['engine'] != ('frlg' if code[:3] in ('BPR', 'BPG') else 'rse'):
                 raise ValueError(L('存档与当前游戏系列不匹配。','Save and game series do not match.'))
+            # Do not ask to close a game on cancelled or invalid imports.
+            if not getattr(self, 'confirm_game_change', self.can_replace_save)():
+                return
             if page is self.eggs:
                 if not page.import_file(str(path)):
                     raise ValueError(page.out.last_error or L('无法导入存档，请检查游戏版本、存档和亲代信息。','Check the game version, save and parents.'))

@@ -1,40 +1,37 @@
-Shiny Pilot Gen 3 · Windows 0.0.5 · VBA-RR
-https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5
+Shiny Pilot Gen 3 · Windows 0.0.5 mGBA
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba
 
-Both executables support Japanese and US copies of Ruby, Sapphire, Emerald, FireRed and LeafGreen. The interface is available in English and Chinese.
+English
 
-Choose a download
+Get started
 
-Download the standard edition for 64-bit Windows 10 or 11, or the compatibility test edition for 64-bit Windows 7 SP1. You only need one EXE. Both editions were tested on Windows 11. Native Windows 7 and 10 testing is still pending. Each EXE includes the runtime, VBA-RR and position guides. Supply your own ROM and save.
+The Windows interface is in Simplified Chinese. Both executables support Japanese and US games. Both were tested on Windows 11. Native Windows 7 and 10 testing is pending.
 
-First launch
+1. Download one EXE for your system. Put it in a writable folder and allow time for the first launch.
+2. Select 日版 (Japan) or 美版 (USA) at the top right. Drop your own uncompressed original v1.0 .gba into the tool. Any filename works. Alternatively, right-click 一键导出存档 and use 选择游戏或存档… to browse.
+3. Back up your original .sav. Select the game and task, then click 导入存档 (Import save). The game opens automatically. Choose Continue in the game. A matching game and save can also be dropped together.
 
-1. Put the EXE in a writable folder and run it. Choose JP or US at the top right to match your game. The app restarts when you change regions.
-2. Drag your own extracted, original v1.0 .gba file into the window. Any filename works. You can also right-click Quick export and choose “Select game or save…”. If the app rejects a file, check its region and revision.
-3. Back up your original .sav. Choose the tab and game, click Import save, then Open game / set up by hand. Continue in the emulator. You can also drop one .gba and its matching .sav together on the selected tab.
+Hunt
 
-Read the position and choose a target
+- Sweet Scent — Stand where encounters are possible and highlight Sweet Scent in the party menu without pressing A.
+- Fishing — Register a rod to SELECT and face the water without casting. For Feebas on Route 119, try another tile if the log shows 普通钓点.
+- Static encounters — Follow the position guide. For Ruby or Sapphire starters, face the bag on Route 101 without pressing A. Save there before using a restart.
+- Eggs — Deposit compatible parents and leave a party slot free. In Emerald, dismount below the Route 117 fence gap before an egg is ready. Close the menu, press 开始刷闪 and select a generation target, then a pickup target. In Ruby, Sapphire, FireRed or LeafGreen, face the man from directly below when an egg is ready and read the position without pressing A. If necessary, use 一键等蛋 to wait for an egg from the position shown.
+- Trainer IDs — Back up any progress. Start a new game through 表里 ID, set the target IDs, name and gender and click 开始刷取.
 
-- Wild shiny · Sweet Scent — Stand where encounters are possible. Highlight Sweet Scent in the party menu without pressing A.
-- Wild shiny · Fishing — Register a rod to SELECT. Face the water and wait before casting. For Feebas on Route 119, try another tile if the log reports a regular fishing tile.
-- Static shiny — Double-click an entry in the target guide to see the required position. For Ruby and Sapphire starters, face Professor Birch’s bag on Route 101 without pressing A. Save in game beside the bag before using the restart and reseed option.
-- Breeding — Deposit compatible parents and leave a party slot free. Open Breeding guide & positions for the current game.
-  - Emerald — To hunt a shiny, start before an egg is ready. Dismount below the fence gap on Route 117, close the menu and click Read current position. Choose a generation target, click Hunt selected target, then choose a pickup target from the new list.
-  - Ruby, Sapphire, FireRed and LeafGreen — If an egg is ready, stand immediately below the man, face him and click Read current position without pressing A. Otherwise, stand on foot on the path shown in the guide, close the menu and click Read current position. The tool walks until an egg is ready and lists pickup targets.
+For wild and static encounters, click 读取当前位置 (Read position). Adjust filters with 按条件重新筛选. Select a prediction and click 刷选中目标 (Hunt selected target). Leave the game window open and avoid pressing game keys until control returns.
 
-For wild and static hunts, stay on the indicated screen and click Read current position. Set Shiny only and any other filters. Click Filter again after changing conditions. Select a prediction and click Hunt selected target. Leave the emulator alone during the hunt.
+When available, 重启换种子 restarts once. Select 未找到目标时自动重启换种子 to retry until a match appears or you click 停止. Ruby and Sapphire temporarily advance the emulated clock on restart. Save at the target first.
 
-Trainer ID starts a new game. Set the Trainer ID, Secret ID, player name and gender, then click Start. No existing save is needed.
+Saves and updates
 
-Export and update
+Catch or receive the Pokémon and save in-game. Wait until saving finishes. Click 一键导出存档 or 游戏 → 导出存档… and choose a new filename. If the tool cannot find the target, check your party, PC boxes and in-game save. 导出原始存档 returns the original imported file without later progress.
 
-After catching or receiving your Pokémon, save in the game and wait for saving to finish. Click Quick export to write a .sav to the 导出存档 folder beside the EXE. Right-click Quick export to choose Save as… or open the folder. Trainer ID saves can be exported after verification.
+To upgrade from VBA-RR, export a current in-game .sav and close the old app and emulator. Import your game and save into this version and read the position again. Old emulator states and prediction lists are incompatible.
 
-Before updating, save and export your progress and close the old app and emulator. The two Windows editions keep separate data. Import the game and .sav again when switching editions, then read the current position. An emulator .sgm state cannot replace a .sav file.
+Keys
 
-Run from source
+Arrows move, Z confirms, X cancels, Enter is START, Backspace is SELECT and A / S map to L / R. Space speeds up the game and P pauses or resumes it. Use 键位 to rebind a key.
 
-Extract the source into a writable folder. Python 3.12 for Windows x64 with Tkinter is recommended. Install tkinterdnd2 for drag and drop. The source archive excludes emulator binaries, games and the full set of position guides. Place your own Lua-enabled VBA-RR v24 files (vba-rr.exe, lua5.1.dll and lua51.dll) in jp/emulator/vba-rr/ or us/emulator/vba-rr/. Run Start-JP.cmd or Start-US.cmd. You may also place game files in jp/work/ or us/work/ before launch. Source builds export to 导出存档 in the project root.
-
-Third-party notices, licenses and emulator sources
+Third-party notices, licenses and matching source
 https://github.com/ssc12386/ShinyPilot-Gen3/blob/main/THIRD_PARTY_NOTICES.md

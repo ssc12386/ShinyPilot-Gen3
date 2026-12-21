@@ -16,6 +16,8 @@ from collections import Counter
 
 from emulator.controller import Controller, BridgeError
 from emulator import memory_discovery as md
+from automation.wild_retry import attempts as wild_attempts
+from rng.wild_candidates import rejected_outcome
 from rng.emerald_rng import distance, advance
 from rng.pk3 import decode
 from rng.encounter_predictor import generate_wild
@@ -475,6 +477,9 @@ class SweetScentRunner:
         g0, n0, x0, y0 = self.location()
         kind0, slots0 = self.table_at(g0, n0, x0, y0)
         lead = self.lead_at(kind0, g0, n0)
+        # Several offsets can yield identical PID and IVs after rerolls.
+        # In Ruby/Sapphire also require the observed encounter slot's species and level.
+        verify_slot = self.profile is model.RS_PROFILE or (lead and lead.safari)
         if lead:
             say(L(f"[校准] 遇敌条件：{lead.describe()}，已计入预测", f"[Calibration] Encounter modifiers: {lead.describe()}, included in the prediction"))
         for d in delays:
@@ -490,7 +495,7 @@ class SweetScentRunner:
                                                "No wild Pokémon appeared when Sweet Scent was tried: make sure you stand where wild Pokémon appear with the cursor on Sweet Scent, then click “Read current position”."))
             loc = locate_generation(t["press_seed"], t["trace"], m, self.tid, self.sid, slots=slots0, lead=lead)
             offs = loc["all_offsets"] if loc else []
-            if lead and lead.safari:
+            if verify_slot:
                 # A later offset can reproduce the same PID/IVs but roll
                 # the wrong slot or level. Never calibrate from that alias.
                 offs = [o for o in offs if model.matches_encounter(
@@ -550,7 +555,7 @@ class SweetScentRunner:
             for o in sorted({off, off + 1, off + 2, off - 1}, key=lambda o: abs(o - off)):
                 gen = advance(press_s, o)
                 p = model.predict(gen, self.tid, self.sid, slots, self.profile, lead)
-                if lead and lead.safari and o not in row["offsets"]:
+                if verify_slot and o not in row["offsets"]:
                     continue
                 if any(f"{v.pid:08X}" == row["pid"] and fmt_ivs(v.ivs) == row["ivs"] for v in p.variants):
                     row["offset"] = o
@@ -707,6 +712,81 @@ class SweetScentRunner:
                        actual_pid=mon and "%08X" % mon["pid"], level=mon and mon["level"], success=matched)
         return estimate
 
+    def resolve_scent(self, w, press, p, slots, ready_seed):
+        """Same input and offset corrections for a trial and the final encounter."""
+        off = self.cfg["calibration"]["offset"]
+        gen_seed = advance(press, off)
+        # primary press frame first; if the map's offset drifts (a wandering
+        # NPC can use an extra random number during the animation), also
+        # try the frames whose seed + (offset+1 / +2 / -1) is the SAME
+        # generation seed - same target, same prediction.
+        tries = [(press, w)]
+        sched = getattr(self, "_sched", None)
+        for k in (1, 2, -1):
+            alt = advance(gen_seed, -(off + k))
+            if sched is not None:
+                fr = next((j for j in range(max(0, w - 8), min(len(sched), w + 8)) if sched[j] == alt), None)
+            else:
+                fr = w - k
+            if fr is not None and fr >= 2 and alt != press:
+                tries.append((alt, fr))
+        emerald = self.rom.code in ("BPEJ", "BPEE")
+        observed, original_wait = [], w
+        measured = set()
+        rejected = False
+        for n_try, (tp, tw) in enumerate(tries):
+            if n_try and tw not in measured:
+                say(L(f"          偏移可能有变化, 试相邻帧 {tw}（同一个目标）", f"          The offset may have shifted; trying the neighbouring frame {tw} (same target)"))
+            t = self.trial(press_seed=tp, max_wait=tw + 1000, target_frame=tw)
+            m = t["mon"]
+            ok = model.matches_encounter(p, m, self.tid, self.sid)
+            if emerald:
+                estimate = self._scent_attempt(t, p, tw, 0, ok)
+                if estimate is not None and abs(estimate - off) <= 6:
+                    observed.append(estimate)
+            if ok:
+                press, w = tp, tw
+                break
+            if rejected_outcome(p, m, self.tid, self.sid):
+                rejected = True
+                break
+            # measure the real offset of this press (what the observed
+            # Pokemon was generated from) and retry the frame it implies;
+            # the retry starts from the auto-save just before the target
+            loc = locate_generation(t["press_seed"], t["trace"], m, self.tid, self.sid,
+                                    slots=slots, lead=self.lead()) if m else None
+            near_offs = [o for o in (loc["all_offsets"] if loc else []) if abs(o - off) <= 6]
+            for o in sorted(near_offs, key=lambda o: abs(o - off))[:1]:
+                if len(tries) >= 8:
+                    continue
+                alt = advance(gen_seed, -o)
+                if sched is not None:
+                    fr = next((j for j in range(max(0, w - 20), min(len(sched), w + 20)) if sched[j] == alt), None)
+                else:
+                    fr = w + (off - o)
+                if fr is not None and fr >= 2 and all(alt != x for x, _ in tries):
+                    say(L(f"          实测这次的偏移是 {o}（校准值 {off}），改在第 {fr} 帧按键再试", f"          This time the measured offset was {o} (calibrated {off}); pressing at frame {fr} instead"))
+                    tries.insert(n_try + 1, (alt, fr))      # try the measured frame next
+                    measured.add(fr)
+        if emerald and not ok and not rejected and sched is None and original_wait >= 216:
+            # A speed change cannot fill a skipped RNG state. Use only
+            # observed offsets, always relative to this exact generation.
+            options = list(dict.fromkeys([off] + observed + [
+                o for o in self.cfg["calibration"].get("offset_shifts", []) if isinstance(o, int) and abs(o - off) <= 6]))
+            if len(options) == 1:
+                options.extend([off + 1, off - 1])
+            for cycle, actual_frame, retry in self._reopen_scent(ready_seed, original_wait, gen_seed, options):
+                t, m = retry, retry["mon"]
+                ok = model.matches_encounter(p, m, self.tid, self.sid)
+                self._scent_attempt(t, p, actual_frame, cycle, ok)
+                if ok:
+                    press, w = t["press_seed"], actual_frame
+                    break
+                if rejected_outcome(p, m, self.tid, self.sid):
+                    rejected = True
+                    break
+        return ok, rejected, w, press, t
+
     # ------------------------------------------------------------ hunt
     def hunt(self, criteria, min_wait=0, max_wait=60000, attempts=5, pause_on_success=True, release_on_shiny=False):
         off = self.cfg.get("calibration", {}).get("offset")
@@ -724,74 +804,15 @@ class SweetScentRunner:
         if not cands:
             say(L(f"[搜索] 在 {max_wait} 次推进内没有满足条件的目标; 请扩大 --max-wait 或放宽条件", f"[Search] Within {max_wait} advances no targets meet the conditions; raise --max-wait or loosen the conditions"))
             return None
-        for i, (w, press, p) in enumerate(cands, 1):
+        for i, (w, press, p) in enumerate(wild_attempts(self, criteria, cands, slots, say), 1):
             gen_seed = advance(press, off)
             desc = self._describe(p, slots)
             say(L(f"[目标 {i}] 等待 {w} 帧 → 按键种子 {press:08X} → 生成种子 {gen_seed:08X} (第 {distance(0, gen_seed)} 次推进)", f"[Target {i}] Wait {w} frames → press seed {press:08X} → generation seed {gen_seed:08X} (advance {distance(0, gen_seed)})"))
             say(L(f"          预测: {desc}", f"          Predicted: {desc}"))
             t0 = time.time()
-            # primary press frame first; if the map's offset drifts (a wandering
-            # NPC can use an extra random number during the animation), also
-            # try the frames whose seed + (offset+1 / +2 / -1) is the SAME
-            # generation seed - same target, same prediction.
-            tries = [(press, w)]
-            sched = getattr(self, "_sched", None)
-            for k in (1, 2, -1):
-                alt = advance(gen_seed, -(off + k))
-                if sched is not None:
-                    fr = next((j for j in range(max(0, w - 8), min(len(sched), w + 8)) if sched[j] == alt), None)
-                else:
-                    fr = w - k
-                if fr is not None and fr >= 2 and alt != press:
-                    tries.append((alt, fr))
-            emerald = self.rom.code in ("BPEJ", "BPEE")
-            observed, original_wait = [], w
-            measured = set()
-            for n_try, (tp, tw) in enumerate(tries):
-                if n_try and tw not in measured:
-                    say(L(f"          偏移可能有变化, 试相邻帧 {tw}（同一个目标）", f"          The offset may have shifted; trying the neighbouring frame {tw} (same target)"))
-                t = self.trial(press_seed=tp, max_wait=tw + 1000, target_frame=tw)
-                m = t["mon"]
-                ok = model.matches_encounter(p, m, self.tid, self.sid)
-                if emerald:
-                    estimate = self._scent_attempt(t, p, tw, 0, ok)
-                    if estimate is not None and abs(estimate - off) <= 6:
-                        observed.append(estimate)
-                if ok:
-                    press, w = tp, tw
-                    break
-                # measure the real offset of this press (what the observed
-                # Pokemon was generated from) and retry the frame it implies;
-                # the retry starts from the auto-save just before the target
-                loc = locate_generation(t["press_seed"], t["trace"], m, self.tid, self.sid,
-                                        slots=slots, lead=self.lead()) if m else None
-                near_offs = [o for o in (loc["all_offsets"] if loc else []) if abs(o - off) <= 6]
-                for o in sorted(near_offs, key=lambda o: abs(o - off))[:1]:
-                    if len(tries) >= 8:
-                        continue
-                    alt = advance(gen_seed, -o)
-                    if sched is not None:
-                        fr = next((j for j in range(max(0, w - 20), min(len(sched), w + 20)) if sched[j] == alt), None)
-                    else:
-                        fr = w + (off - o)
-                    if fr is not None and fr >= 2 and all(alt != x for x, _ in tries):
-                        say(L(f"          实测这次的偏移是 {o}（校准值 {off}），改在第 {fr} 帧按键再试", f"          This time the measured offset was {o} (calibrated {off}); pressing at frame {fr} instead"))
-                        tries.insert(n_try + 1, (alt, fr))      # try the measured frame next
-                        measured.add(fr)
-            if emerald and not ok and sched is None and original_wait >= 216:
-                # A speed change cannot fill a skipped RNG state. Use only
-                # observed offsets, always relative to this exact generation.
-                options = list(dict.fromkeys([off] + observed + [
-                    o for o in self.cfg["calibration"].get("offset_shifts", []) if isinstance(o, int) and abs(o - off) <= 6]))
-                if len(options) == 1:
-                    options.extend([off + 1, off - 1])
-                for cycle, actual_frame, retry in self._reopen_scent(ready_seed, original_wait, gen_seed, options):
-                    t, m = retry, retry["mon"]
-                    ok = model.matches_encounter(p, m, self.tid, self.sid)
-                    self._scent_attempt(t, p, actual_frame, cycle, ok)
-                    if ok:
-                        press, w = t["press_seed"], actual_frame
-                        break
+            original_wait = w
+            ok, rejected, w, press, t = self.resolve_scent(w, press, p, slots, ready_seed)
+            m = t["mon"]
             actual = self._describe_mon(m, slots) if m else L("无法读取", "unreadable")
             say(L(f"          实际: {actual}   ({time.time() - t0:.0f}s)", f"          Actual: {actual}   ({time.time() - t0:.0f}s)"))
             rec = {"attempt": i, "selected_wait": original_wait, "ready_seed": f"{ready_seed:08X}", "wait": w, "press_seed": f"{press:08X}",
@@ -816,6 +837,12 @@ class SweetScentRunner:
                 return rec
             loc = locate_generation(t["press_seed"], t["trace"], m, self.tid, self.sid,
                                     slots=slots, lead=self.lead()) if m else None
+            if rejected:
+                rec["analysis"] = {"excluded_iv_roll": True}
+                self.log.write("hunt_result", **rec)
+                say(L("[复核] 遇到的个体值未达标，本次不计命中。",
+                      "[Check] Actual IVs missed the filter. No hit recorded."))
+                continue
             rec["analysis"] = {"actual_offsets": loc and loc["all_offsets"][:5],
                                "actual_interrupt_at": loc and loc["result"].interrupt_at,
                                "predicted_interrupt_at": p.interrupt_at}

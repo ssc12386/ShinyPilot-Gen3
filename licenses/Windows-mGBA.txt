@@ -1,0 +1,40 @@
+Shiny Pilot Gen 3 · Windows 0.0.5 mGBA · 第三方声明 / Third-party notices
+
+本版使用 mGBA 0.10.5，版权归 Jeffrey Pfau（2013–2022）及相应文件的贡献者所有。
+原始项目 https://github.com/mgba-emu/mgba/tree/0.10.5
+本版的 Libretro 接口增加了临时模拟时钟和只读内存读取。修改后的 libretro.c
+和 rtc.inc 以及其余受 MPL 约束的源码均按 Mozilla Public License 2.0 提供。
+内核同时编译了 Shay Green 的 blip_buf（LGPL 2.1 或更高版本）和 Ben Hoyt 的
+inih（BSD 3-Clause）。独立的播放器通过 DLL 调用核心，并使用 Lua 5.1.5。
+
+mGBA 0.10.5 © 2013–2022 Jeffrey Pfau and the respective contributors.
+The Windows core adds emulated clock control and read-only bus access.
+The modified libretro.c and rtc.inc and all other MPL-covered files are
+available under the Mozilla Public License 2.0. The DLL includes blip_buf
+© 2003–2009 Shay Green under LGPL 2.1 or later and inih © 2009–2020 Ben Hoyt
+under BSD 3-Clause. The separate player uses Lua 5.1.5 © 1994–2012 Lua.org,
+PUC-Rio, under the MIT license. See the accompanying license texts.
+
+源码 / Source
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip
+
+每份 Windows 程序内也包含同一份源码，首次启动解包后可在 sources 目录取得。
+核心可独立重建和替换。操作步骤见源码包 README.md。更新前请备份自编译的 DLL。
+The same source archive is in sources/ after the first launch. See its README.md
+for rebuilding and replacing the DLL. Back up your rebuilt DLL before updating.
+
+Shiny Pilot 的个人非商业许可仅适用于作者的原创部分。第三方代码及修改过的
+MPL 文件保留各自许可授予的权利。用户可以为自身使用而修改、替换、重新链接
+LGPL 库和相关程序，并为调试这些修改进行逆向工程。与上述权利冲突的限制不适用。
+Shiny Pilot's personal non-commercial terms apply only to its original parts.
+They do not restrict any rights under the third-party licenses, including for
+the modified MPL files. Users may modify the work for their own use, replace
+and relink the LGPL library and reverse engineer the work to debug those
+modifications. Any conflicting project restrictions do not apply.
+
+许可文本 / License files under licenses/
+MPL-2.0.txt · LGPL-2.1.txt · GPL-2.0.txt · mgba-windows.txt
+inih-BSD-3-Clause.txt · Lua-5.1.5.txt · OpenSSL-3.5.9.txt (Windows 10/11)
+runtime/LICENSE.txt includes Python terms and, on Windows 7, OpenSSL / SSLeay.
+Tcl/Tk and TkDND notices are also in runtime/tcl.

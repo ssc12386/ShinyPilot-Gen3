@@ -6,6 +6,29 @@ Shiny Pilot 的个人非商业许可仅覆盖作者有权许可的原创代码�
 
 The [Shiny Pilot license](LICENSE) applies only to the author's own code and documentation. Each third-party component retains its own terms. Shiny Pilot's restrictions do not limit recipients' rights under the MPL, GPL or other third-party licenses.
 
+## Windows 0.0.5 · mGBA 0.10.5
+
+**mGBA © 2013–2022 Jeffrey Pfau** · [上游项目 / Upstream](https://github.com/mgba-emu/mgba/tree/0.10.5) · [MPL 2.0](licenses/MPL-2.0.txt)
+
+**[下载修改后的 Windows 核心源码 ZIP / Modified Windows core source](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip)** · [编译、重新链接和替换 / Build, relink and replace](mgba/README.md)
+
+Windows 7 SP1、10 和 11 两款 x64 包的日版和美版共用同一套核心。每份 EXE 均附带对应源码包，首次启动后可在解包目录的 `sources` 文件夹找到。代码基于 0.10.5，在 [libretro.c](mgba/modified/libretro.c) 末尾引入 [rtc.inc](mgba/rtc.inc)，增加临时模拟时钟设置和只读内存访问。上述两个文件及其他 MPL 覆盖的代码均按 MPL 2.0 提供。
+
+Both Windows packages use the same DLL for JP and US. The DLL adds temporary emulated clock control and read-only bus access. The modified files and other MPL-covered sources remain under MPL 2.0. A copy of the corresponding source bundle is included in each EXE and available under `sources` after extraction.
+
+| Windows 文件 / File | SHA-256 |
+| --- | --- |
+| `mgba_libretro.dll` | `6a94ea8c38523403426dc4b0bd283fbb11227e66d3c6824a94059865f7c47e0f` |
+| `pilot-mgba.exe` | `4568456a60efa4a7ea94db3dc9ada5f59fe3a1d3b5bbc958ee4f6a4f26a5732a` |
+
+- **blip_buf** © 2003–2009 Shay Green. [LGPL 2.1](licenses/LGPL-2.1.txt) or later. Corresponding library and relinkable work sources are included. [GPL v2](licenses/GPL-2.0.txt).
+- **inih** © 2009–2020 Ben Hoyt. [BSD 3-Clause](licenses/inih-BSD-3-Clause.txt).
+- **Libretro headers, cartridge support, CRC32, MurmurHash3** — [版权与许可 / Copyright and permissions](licenses/mgba-windows.txt).
+- **Lua 5.1.5** © 1994–2012 Lua.org, PUC-Rio. [MIT terms](licenses/Lua-5.1.5.txt). Linked into the separate player.
+- **Runtime** — Python, Tcl/Tk and TkDND notices are in `runtime/LICENSE.txt`, `runtime/tcl/tk8.6/license.terms` and `runtime/tcl/tkdnd2.10.3/LICENSE.txt`. Windows 10/11 includes [OpenSSL 3.5.9](licenses/OpenSSL-3.5.9.txt). The Windows 7 runtime includes OpenSSL 1.1.1k and the OpenSSL / SSLeay terms in `runtime/LICENSE.txt`.
+
+[Windows 补充许可 / Additional permissions](licenses/Windows-mGBA.txt) 明确允许用户为自己使用而修改、替换及重新链接 LGPL 库和相关程序，并为调试这些修改进行逆向工程。Users may modify the work for their own use, replace and relink the LGPL library and reverse engineer the work to debug those modifications. Conflicting restrictions do not apply.
+
 ## Android 0.1.9 · mGBA Libretro
 
 **mGBA Copyright © 2013–2026 Jeffrey Pfau.** Thanks to the mGBA and Libretro contributors. [mGBA project](https://mgba.io/) · [Libretro fork](https://github.com/libretro/mgba/tree/0756cfb071bf1031b60777cfa02efa360a015c32) · [Upstream credits](https://github.com/libretro/mgba/blob/0756cfb071bf1031b60777cfa02efa360a015c32/README.md#copyright)
@@ -29,20 +52,14 @@ All four APKs, including those in the bundle, ship the unmodified Libretro Build
 - **SFO utility** credits Sergi Granell, Danielle Church and the PSPSDK authors. [VitaSDK and PSPSDK notices](licenses/mgba-sfo-notices.txt).
 - 上游还列有公有领域的 LZMA SDK、MSVC getopt 和 SQLite3。此列表记录上游源码的声明，具体编入内容取决于平台。The upstream tree also credits LZMA SDK, getopt for MSVC and SQLite3 as public domain. Optional libraries vary by build. See the [upstream third-party directory](https://github.com/libretro/mgba/tree/0756cfb071bf1031b60777cfa02efa360a015c32/src/third-party) for individual notices.
 
-## Windows 0.0.5 · VBA-RR
+## 历史版本 / Legacy Windows 0.0.5 · VBA-RR
 
-[Windows 7 SP1 和 Windows 10/11 下载版](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5) 均使用 VBA-RR v24 svn480-LRC4。两份 EXE 内的日版、美版使用相同的模拟器。mGBA 的 MPL 说明仅适用于使用 mGBA 的版本。
+[原 Windows 7 SP1 和 Windows 10/11 版本](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5) 均使用 VBA-RR v24 svn480-LRC4。两份 EXE 内的日版、美版使用相同的模拟器。此节仅记录历史版本。当前 mGBA 版不包含 VBA-RR。
 
-Both public Windows executables include VBA-RR v24 svn480-LRC4 for JP and US. The emulator is provided under its own terms. See the [VBA-RR authors and licensing exceptions](licenses/VBA-RR.txt), [GNU GPL v2](licenses/GPL-2.0.txt), [SFMT notice](licenses/SFMT.txt) and [unRAR terms](licenses/unRAR.txt).
+The two original Windows executables included VBA-RR v24 svn480-LRC4 for JP and US. The emulator is provided under its own terms. See the [VBA-RR authors and licensing exceptions](licenses/VBA-RR.txt), [GNU GPL v2](licenses/GPL-2.0.txt), [SFMT notice](licenses/SFMT.txt) and [unRAR terms](licenses/unRAR.txt).
 
 - VisualBoyAdvance © 1999–2003 Forgotten, © 2004–2006 Forgotten and the VBA development team. VBA-M © 2007–2008 the VBA-M development team. VBA ReL © 2009–2010 aquanull. VBA Rerecording © 2005–2013 nitsuja and the VBA-rr development team.
 - [上游版本 / Upstream release](https://github.com/TASEmulators/vba-rerecording/releases/tag/480LRC4) · [上游源码 ZIP / Upstream source ZIP](https://codeload.github.com/TASEmulators/vba-rerecording/zip/refs/tags/480LRC4) · [Source tree](https://github.com/TASEmulators/vba-rerecording/tree/b1dd06f671eedd84ad6b27ec7d3421824a1e1f37)
 - **源码范围 / Source scope**　随包 `vba-rr.exe` 的代码段与上游 `vba-v24m-svn480+LRC4.exe` 一致。中文资源有 3 项菜单、25 项对话框和 3 项字符串表差异。上游源码包未包含这些中文改动，尚未核实完整的本地化资源源码。The code section matches the upstream v24m executable. The localization differs in 3 menus, 25 dialogs and 3 string table resources. The upstream archive does not supply those localized edits. Complete matching resource sources remain unverified.
 - **Lua 5.1.4** © 1994–2008 Lua.org, PUC-Rio. [MIT license](licenses/Lua-5.1.4.txt) · [Lua source](https://www.lua.org/ftp/lua-5.1.4.tar.gz). Both Lua DLLs match the upstream v24m archive.
 - **Windows runtime**　Python and Tcl/Tk terms are in `runtime/LICENSE.txt` and `runtime/tcl/tk8.6/license.terms`. TkDND terms are in `runtime/tcl/tkdnd2.10.3/LICENSE.txt`, and the DirectX notices are in `licenses/Microsoft.DXSDK.D3DX.txt` inside each EXE. The Windows 10/11 runtime includes [OpenSSL 3.5.9](https://github.com/openssl/openssl/tree/openssl-3.5.9) under the [Apache License 2.0](licenses/OpenSSL-3.5.9.txt). The Windows 7 runtime includes OpenSSL 1.1.1k and its OpenSSL / SSLeay terms in `runtime/LICENSE.txt`.
-
-## Windows mGBA 试用版 / Local Windows mGBA preview
-
-[本地试用版](docs/Preview.md)使用经修改的 [mGBA 0.10.5](https://github.com/mgba-emu/mgba/tree/0.10.5)，© 2013–2022 Jeffrey Pfau，采用 [MPL 2.0](licenses/MPL-2.0.txt)。它包含本地时钟和只读内存接口改动。上面的 Android 源码包不对应此版本。该试用版不在当前 GitHub 下载中。
-
-This local preview adds clock and read-only memory hooks to the Windows Libretro build. The [0.10.5 upstream credits](https://github.com/mgba-emu/mgba/blob/0.10.5/README.md#copyright) include inih and [blip_buf © 2003–2009 Shay Green](https://github.com/mgba-emu/mgba/blob/0.10.5/src/third-party/blip_buf/blip_buf.c) under LGPL 2.1 or later for blip_buf. The frontend uses [Lua 5.1.5](https://www.lua.org/license.html). The local changes are outside the Android source ZIP. This preview is not part of the public downloads.

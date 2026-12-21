@@ -16,7 +16,7 @@ def check(region, root, games):
     usable = []
     lines = []
     if missing:
-        lines.append('缺少模拟器文件 / Missing in ' + str(emulator) + '\n' + ', '.join(missing))
+        lines.append('缺少模拟器文件，请检查 ' + str(emulator) + '\n' + ', '.join(missing))
     for slug, code, filename, _ in games.values():
         path = Path(filename)
         if not path.is_file():
@@ -33,10 +33,10 @@ def check(region, root, games):
         else:
             incompatible.append(path.name)
     if not usable:
-        lines.append('请将至少一款匹配的游戏放入 / Add a matching ROM in ' + str(root / 'work')
+        lines.append('请将至少一款匹配的游戏放入 ' + str(root / 'work')
                      + '\n' + ', '.join(Path(g[2]).name for g in games.values()))
     if incompatible:
-        lines.append('版本不匹配 / Incompatible files\n' + ', '.join(incompatible))
+        lines.append('版本不匹配\n' + ', '.join(incompatible))
     return lines, usable
 
 
@@ -69,7 +69,7 @@ def main():
         missing = [n for n in ('vba-rr.exe', 'lua5.1.dll', 'lua51.dll')
                    if not (root / 'emulator/vba-rr' / n).is_file()]
         if missing:
-            warnings.append('缺少模拟器文件 / Missing emulator files — ' + ', '.join(missing))
+            warnings.append('缺少模拟器文件 — ' + ', '.join(missing))
     else:
         problems, usable = check(args.region, root, gui.GAMES)
         problems.extend(warnings)
@@ -109,7 +109,7 @@ def launch():
             traceback.print_exc()
         if not os.environ.get('SHINY_PILOT_EXE'):
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, f'启动失败，请查看日志。\\nStartup failed. See {path}',
+            ctypes.windll.user32.MessageBoxW(None, f'启动失败，请查看日志。\n{path}',
                                              'Shiny Pilot', 0x10)
         return 1
 

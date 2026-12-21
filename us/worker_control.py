@@ -49,7 +49,8 @@ def spawn(args, **kw):
         p.job = job
         p.gate = gate
         p.cancelled = False
-        p.attached = '--reset-seed' in args or '--capture-current' in args or '--attach' in args
+        p.attached = ('--capture-current' in args or '--attach' in args or
+                      ('--static' in args and ('--reset-seed' in args or '--auto-reseed' in args)))
         gate.touch(exist_ok=False)
         return p
     except Exception:

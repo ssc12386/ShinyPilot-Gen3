@@ -17,6 +17,8 @@ def runtime_files(preview, legacy):
     runtime = legacy or preview / 'runtime'
     for path in sorted(runtime.rglob('*')):
         rel = path.relative_to(runtime)
+        if path.suffix.lower() in {'.pem', '.key', '.pfx', '.p12'}:
+            continue
         if not path.is_file() or '__pycache__' in rel.parts or path.suffix in ('.pyc', '.pyo'):
             continue
         if legacy:
@@ -74,8 +76,14 @@ def main():
     cli.add_argument('--local-games', action='store_true')
     cli.add_argument('--win7-runtime', type=Path, help='Extracted Windows x64 Python 3.8 + Tcl/Tk + UCRT')
     cli.add_argument('--dxsdk', type=Path, help='Official Microsoft.DXSDK.D3DX 9.29.952.8 .nupkg')
+    cli.add_argument('--mgba', type=Path, help='mGBA player build directory')
+    cli.add_argument('--core-source', type=Path, help='Matching mGBA core source ZIP')
     args = cli.parse_args()
-    if args.win7_runtime and not args.dxsdk:
+    if args.mgba and not args.local_games and not args.core_source:
+        cli.error('Provide the corresponding --core-source ZIP for a public build')
+    if args.mgba and args.dxsdk:
+        cli.error('Only VBA builds use the legacy DirectX components')
+    if args.win7_runtime and not args.dxsdk and not args.mgba:
         cli.error('The Win7 build requires --dxsdk')
     if args.dxsdk and hashlib.sha256(args.dxsdk.read_bytes()).hexdigest() != DIRECTX_HASH:
         cli.error('Unexpected Microsoft.DXSDK.D3DX package hash')
@@ -83,6 +91,20 @@ def main():
     args.output.parent.mkdir(exist_ok=True, parents=True)
     archive = args.build / 'Pilot.files'
     paths = dict((name, src) for src, name in files(args.preview, args.local_games, args.win7_runtime))
+    if args.mgba:
+        import sys
+        sys.path.insert(0, str(BASE / 'mgba'))
+        from pack import stage
+        paths = stage(paths, args.mgba, args.build)
+        if args.core_source:
+            with zipfile.ZipFile(args.core_source) as bundle:
+                sources = {n.split('/', 1)[-1] for n in bundle.namelist()}
+                required = {'build_core.py', 'player.c', 'mgba-0.10.5/src/platform/libretro/libretro.c',
+                            'mgba-0.10.5/src/platform/libretro/rtc.inc', 'mgba-0.10.5/src/third-party/blip_buf/blip_buf.c'}
+                if not required <= sources or any(Path(n).suffix.lower() in
+                        {'.gba', '.gb', '.gbc', '.sav', '.sgm', '.exe', '.dll', '.key', '.pem'} for n in sources):
+                    cli.error('Check the mGBA source archive')
+            paths['sources/' + args.core_source.name] = args.core_source
     if not args.local_games:
         for name in paths:
             path = Path(name)
@@ -114,6 +136,8 @@ def main():
     build_id = hashlib.sha256(archive.read_bytes()).hexdigest()
     source = (BASE / 'packaging' / 'Launcher.cs').read_text('utf-8')
     profile = 'Gen3Local' if args.local_games else 'Gen3LocalNoGames'
+    if args.mgba:
+        profile += 'Mgba'
     if args.win7_runtime:
         profile += 'Win7'
     source = source.replace('@BUILD_ID@', build_id).replace('@PROFILE@', profile)
@@ -122,7 +146,8 @@ def main():
     cs.write_text(source, encoding='utf-8-sig')
     csc = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     subprocess.run([str(csc), '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
-                    '/reference:System.Windows.Forms.dll', '/reference:System.IO.Compression.dll',
+                    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+                    '/reference:System.IO.Compression.dll',
                     f'/resource:{archive},Pilot.files', f'/out:{args.output}',
                     *([f'/win32icon:{args.icon}'] if args.icon else []), str(cs)], check=True)
     print(args.output, args.output.stat().st_size, 'bytes,', count, 'files', build_id[:12])

@@ -22,7 +22,7 @@ if not getattr(sys, 'frozen', False):
 from rng.pokemon import NATURES_ZH, NATURES_EN  # noqa: E402
 import ability_names as abilities
 from frame_range import DEFAULT_FRAMES, parse_frames
-from i18n import L, APP_NAME, LANG, LANGS, child_env, save_lang  # noqa: E402
+from i18n import L, APP_NAME, LANG, child_env  # noqa: E402
 
 PYTHON = sys.executable.replace("pythonw.exe", "python.exe")
 # display name -> (main.py --game, game code, ROM, default map)
@@ -293,24 +293,60 @@ def method_row(page, owner, choices=None):
     owner.paint_method()
 
 
+def can_reseed(owner):
+    return GAMES[owner.game.get()][1].startswith(("AXV", "AXP", "BPR", "BPG"))
+
+
 def show_reset(owner):
     owner.b_reset.pack_forget()
-    if GAMES[owner.game.get()][1].startswith(("AXV","AXP","BPR","BPG")):
-        owner.b_reset.pack(side="left",before=owner.hint_lbl,padx=(10,0))
+    owner.b_auto_reseed.pack_forget()
+    if can_reseed(owner):
+        for widget in (owner.b_reset, owner.b_auto_reseed):
+            widget.pack(side="left", before=owner.hint_lbl, padx=(10, 0))
+    else:
+        owner.auto_reseed.set(False)
 
-def confirm_reset():
-    return messagebox.askokcancel(L("重启换种子","Restart for a new seed"),
-        L("请先在当前站位用游戏内菜单保存。重启会丢失未保存的进度。\n\n每轮按搜索范围查找，没找到就再次重启。找到后列出目标，也可随时点「停止」。现在重启吗？",
-          "Save in game at this position first. Restarting discards unsaved progress.\n\nThe search will restart after each empty range until matches appear or you click Stop. Restart now?"))
+
+def reset_options(owner, mode, extra):
+    """Only a deliberate button press may restart a game. Never use the filter timer."""
+    options = list(extra or ())
+    if mode not in ("capture", "search") or owner.tools.starting or not can_reseed(owner):
+        return options
+    manual = "--reset-seed" in options
+    auto = owner.auto_reseed.get()
+    if not (manual or auto):
+        return options
+    if owner.tools.timer:
+        owner.tools.root.after_cancel(owner.tools.timer)
+        owner.tools.timer = None
+    if manual:
+        first = L("立即重启，换一个新种子搜索。", "Restart now and search a new seed.")
+    else:
+        first = L("先搜索当前种子。", "Search the current seed first.")
+    if auto:
+        options.append("--auto-reseed")
+        first += L("没找到目标就自动重启换种子，直到列出目标或点击「停止」。",
+                   " If no targets match, keep restarting until results appear or you click Stop.")
+    else:
+        first += L("本次只搜索一个新种子。", " Only one new seed will be searched.")
+    warning = L("请先在当前站位用游戏菜单保存。重启会丢失未保存的进度。",
+                "Save in game at this position first. Restarting discards unsaved progress.")
+    if messagebox.askokcancel(L("重启换种子", "Restart for a new seed"), warning + "\n\n" + first):
+        return options
+    return None
+
 
 def action_row(page, owner, hint, reset=False):
-    """导入存档 / 打开游戏 / 读取当前位置, with the page's short hint beside them."""
+    """Import and launch, then capture the player's current position."""
     row = tk.Frame(page, bg=BG)
     row.pack(fill="x", padx=12, pady=(12, 0))
-    owner.b_import = flat_button(row, L("↑  导入存档", "↑  Import save"), owner.choose_save)
-    owner.b_import.pack(side="left")
-    owner.b_manual = flat_button(row, L("🎮  打开游戏 / 手动定位", "🎮  Open game / set up by hand"), lambda: owner.start("manual"))
-    owner.b_manual.pack(side="left", padx=10)
+    def import_and_open():
+        if hasattr(owner, "quick"):
+            return owner.quick.choose_save(owner)
+        if owner.choose_save():
+            owner.start("manual")
+    owner.b_import = flat_button(row, L("↑  导入存档", "↑  Import save"), import_and_open)
+    owner.b_import.pack(side="left", padx=(0, 10))
     owner.b_capture = flat_button(row, L("◎  读取当前位置", "◎  Read current position"), lambda: owner.start("capture"), "primary")
     owner.b_capture.pack(side="left")
     owner.hint_lbl = tk.Label(row, text=hint, bg=BG, fg=MUTED, font=(FONT, 9), justify="left", wraplength=430,
@@ -320,6 +356,11 @@ def action_row(page, owner, hint, reset=False):
 
     if reset:
         owner.b_reset = flat_button(row,L("重启换种子","Restart for new seed"),lambda: owner.start("capture",["--reset-seed"]),"primary")
+        owner.auto_reseed = tk.BooleanVar(master=row, value=False)
+        owner.b_auto_reseed = tk.Checkbutton(
+            row, text=L("未找到目标时自动重启换种子", "Auto-restart if no targets match"),
+            variable=owner.auto_reseed, font=(FONT, 10), bg=BG, fg=NAVY_DK,
+            activebackground=BG, highlightthickness=0, cursor="hand2")
         show_reset(owner)
 
 
@@ -595,13 +636,22 @@ WILD_HINTS = {
               "然后点「读取当前位置」。", "Fishing: register the rod to SELECT and stand on the map facing the water (no menu open),\nthen click “Read current position”."),
 }
 WILD_HINT = WILD_HINTS["scent"]
-WILD_INTRO = (L("步骤：右上角选游戏版本 → 选刷闪方式（甜甜香气 / 钓鱼）→ 导入存档 → 打开游戏，在游戏里站好（甜甜香气：打开队伍菜单，光标停在甜甜香气上；钓鱼：钓竿登记到 SELECT，面朝水面）→ "
+WILD_INTRO = (L("步骤：右上角选游戏版本 → 选刷闪方式（甜甜香气 / 钓鱼）→ 导入存档后游戏自动打开 → 进入存档，站好位置（甜甜香气：打开队伍菜单，光标停在甜甜香气上；钓鱼：钓竿登记到 SELECT，面朝水面）→ "
               "读取当前位置 → 在表格里选中一行 → 「刷选中目标」（或双击该行）。\n"
-              "运行时不要动模拟器窗口。命中后模拟器停在遭遇画面，直接捕捉即可。\n", "Steps: pick the game version at the top right → pick the method (Sweet Scent / Fishing) → Import save → Open game and set up in the game (Sweet Scent: party menu open, cursor on Sweet Scent; Fishing: rod registered to SELECT, facing the water) → Read current position → select a row in the table → “Hunt selected target” (or double-click the row).\nDo not touch the emulator window while it runs. On a hit the emulator stops on the encounter screen; just catch it.\n"))
+              "运行时不要动模拟器窗口。命中后模拟器停在遭遇画面，直接捕捉即可。\n", "Steps: pick the game version at the top right → pick the method (Sweet Scent / Fishing) → Import save to launch the game → Continue and get in position (Sweet Scent: party menu open, cursor on Sweet Scent; Fishing: rod registered to SELECT, facing the water) → Read current position → select a row in the table → “Hunt selected target” (or double-click the row).\nDo not touch the emulator window while it runs. On a hit the emulator stops on the encounter screen; just catch it.\n"))
+
+
+def wild_iv_text(row):
+    options = row.get("iv_options") or [row["ivs"]]
+    values = list(dict.fromkeys("/".join(map(str, o)) for o in options))
+    prefix = (L("已验 ", "Verified ") if row.get("iv_verified") else
+              L("待验 ", "Check ") if row.get("retry") else
+              L("可能 ", "Possible ") if len(values) > 1 else "")
+    return prefix + L(" 或 ", " or ").join(values)
 
 
 def selected_identity(row):
-    keys = ("pid", "species_id", "level", "ivs", "iv_options", "press", "shiny")
+    keys = ("pid", "species_id", "level", "ivs", "iv_options", "press", "shiny", "retry", "iv_verified")
     return json.dumps({key: row[key] for key in keys if key in row}, separators=(",", ":"))
 
 
@@ -616,7 +666,7 @@ class App:
         self.target_context = {}
         self.next_target_check = 0
         self.executing_row = None
-        root.title(APP_NAME + "  v0.0.5")
+        root.title(APP_NAME)
         # fit small / scaled screens (e.g. 1366x768 at 125%): never taller than the screen
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         root.geometry(f"{min(1240, sw - 40)}x{min(820, sh - 90)}+{max(0, (sw - min(1240, sw - 40)) // 2)}+10")
@@ -709,7 +759,7 @@ class App:
             tk.Label(h, image=self.ball_img, bg=PANEL).pack(side="left", padx=(18, 8), pady=8)
         except tk.TclError:
             tk.Label(h, text="●", bg=PANEL, fg="#e3412f", font=(FONT, 20)).pack(side="left", padx=(18, 8))
-        tk.Label(h, text=APP_NAME + "  v0.0.5", bg=PANEL, fg=NAVY_DK, font=(FONT, 19, "bold")).pack(side="left")
+        tk.Label(h, text=APP_NAME, bg=PANEL, fg=NAVY_DK, font=(FONT, 19, "bold")).pack(side="left")
         self.export_button = flat_button(h, L("一键导出", "Quick export"), self.export_save, "link")
         self.export_button.config(font=(FONT, 10, "bold"), padx=8, pady=5)
         self.export_button.pack(side="left", padx=12)
@@ -724,20 +774,13 @@ class App:
         tk.Label(h, text=L("游戏版本", "Game version"), bg=PANEL, fg=NAVY_DK, font=(FONT, 12, "bold")).pack(side="right")
         credit = tk.Label(h, text=L("b站Ja5sWi3", "bilibili Ja5sWi3"), bg=PANEL, fg="#5b6478", font=(FONT, 16, "bold"))
         credit.pack(side="right", padx=(0, 18))
-        self.lang_var = tk.StringVar(value=LANGS[LANG])
-        lang_box = ttk.Combobox(h, textvariable=self.lang_var, state="readonly", width=8, font=(FONT, 11),
-                                values=list(LANGS.values()))
-        lang_box.pack(side="right", padx=(0, 14))
-        lang_box.bind("<<ComboboxSelected>>", lambda e: self.change_language())
-
         def fit_header(event):
             if event.width < 1120 and credit.winfo_manager():
                 credit.pack_forget()
             elif event.width >= 1120 and not credit.winfo_manager():
-                credit.pack(side="right", padx=(0, 18), before=lang_box)
+                credit.pack(side="right", padx=(0, 18))
 
         h.bind("<Configure>", fit_header)
-        tk.Label(h, text="🌐", bg=PANEL, fg=NAVY_DK, font=(FONT, 12)).pack(side="right", padx=(0, 4))
         tk.Frame(self.root, bg=LINE, height=1).pack(fill="x")
 
     def current_page(self):
@@ -800,33 +843,6 @@ class App:
 
     def on_game(self):
         self.switch_game()
-
-    def change_language(self):
-        """Save the language and restart the window in it (nothing may be running)."""
-        lang = next(k for k, v in LANGS.items() if v == self.lang_var.get())
-        if lang == LANG:
-            return
-        if self.any_running():
-            messagebox.showinfo(L("请稍候", "Please wait"),
-                                L("任务运行中，结束后再切换语言。", "A task is running; change the language after it finishes."))
-            self.lang_var.set(LANGS[LANG])
-            return
-        save_lang(lang)
-        # in the language being switched to
-        if not messagebox.askyesno("Language" if lang == "en" else "语言",
-                                   "ShinyPilot needs to restart to change the language. Restart now?" if lang == "en"
-                                   else "需要重新打开程序才能切换语言。现在重新打开吗？"):
-            return
-        self.egg_win.detach()
-        self.root.destroy()
-        env = dict(os.environ)
-        env.pop("SHINY_PILOT_LANG", None)
-        env.pop("SHINY_PILOT_US_LANG", None)
-        if getattr(sys, "frozen", False):
-            subprocess.Popen([sys.executable], cwd=ROOT, env=env)
-        else:
-            subprocess.Popen([sys.executable, os.path.join(os.path.dirname(ROOT), "run.py"), "us"], cwd=ROOT, env=env)
-        sys.exit(0)
 
     def _conditions(self, left):
         b, row = condition_panels(self, left)
@@ -895,7 +911,7 @@ class App:
         from automation.save_info import read_save
         if path is None and hasattr(self, "quick") and not self.quick.can_replace_save():
             return
-        path = path or filedialog.askopenfilename(title=L("导入 .sav 存档（随后可以打开游戏手动定位）", "Import a .sav save (then open the game to set up by hand)"),
+        path = path or filedialog.askopenfilename(title=L("导入存档后自动打开游戏", "Import save and launch game"),
                                           filetypes=[(L("GBA 存档", "GBA save"), "*.sav"), (L("所有文件", "All files"), "*.*")])
         if not path:
             return
@@ -926,7 +942,6 @@ class App:
         self.invalidate_other_page(self)
         if hasattr(self, "quick"):
             self.quick.imported(code)
-        self.log(L("请点「打开游戏 / 手动定位」。\n", "Click Open game / set up by hand.\n"))
         return True
 
     def invalidate_other_page(self, source):
@@ -1038,7 +1053,7 @@ class App:
             if mode == 'manual':
                 args = ['--game', GAMES[self.game.get()][0], '--manual-open']
             else:
-                if mode == 'capture' and '--reset-seed' not in (extra or ()):
+                if mode == 'capture' and '--reset-seed' not in (extra or ()) and not self.auto_reseed.get():
                     self.sp_var.set(L("任意", "Any"))
                 if mode == 'run':
                     # The selected row already fixes the encounter and frame.
@@ -1051,6 +1066,9 @@ class App:
         except ValueError as e:
             messagebox.showerror(L("条件有误", "Invalid conditions"), str(e))
             return
+        extra = reset_options(self, mode, extra)
+        if extra is None:
+            return
         if mode == "search":
             args += ["--search-only", "--table"]
             args += ['--ready-id', ready_id, '--method', self.method.get()]
@@ -1058,8 +1076,6 @@ class App:
             self.tools.summary.config(text="")
             self.tools.filter_context=None
             self.rows = []
-        if '--reset-seed' in (extra or ()) and not confirm_reset():
-            return
         if mode in ('manual', 'capture'):
             self.live_ready_id = None
             self.tree.delete(*self.tree.get_children())
@@ -1071,7 +1087,7 @@ class App:
         if mode == 'capture':
             args += ['--capture-current', '--search-only', '--table']      # row limit from Options (0 = all)
         args += extra or []
-        self.reset_search = "--reset-seed" in args
+        self.reset_search = "--reset-seed" in args or "--auto-reseed" in args
         self.mode = mode
         self.out.begin(mode)
         self.wait_progress.begin(args)
@@ -1106,9 +1122,12 @@ class App:
             self.status.config(text=reason)
             return
         stop_first = L("\n\n搜索还没结束，会先停止搜索再执行。", "\n\nThe search is still running; it stops first.") if self.searching() else ""
+        if row.get("retry"):
+            stop_first += L("\n\n待验个体值。先刷选中行，未达标会自动回档，按原筛选条件尝试范围内的其他同种目标。可随时停止。",
+                            "\n\nIVs need verification. On a miss, the game reloads and tries other frames for this species within the original filters and range. Stop anytime.")
         if not messagebox.askyesno(L("执行目标", "Run target"), L("预计过帧 ","Est. wait ")+self.tools.estimate(row)+"\n"+L(f"执行这个目标？\n\n帧数 {row['wait']}   PID {row['pid']}\n"
                                    f"{row['species']} Lv{row['level']}  {row['nature']}  "
-                                   f"IV {'/'.join(map(str, row['ivs']))}", f"Run this target?\n\nFrames {row['wait']}   PID {row['pid']}\n{row['species']} Lv{row['level']}  {row['nature']}  IV {'/'.join(map(str, row['ivs']))}") + stop_first):
+                                   f"IV {wild_iv_text(row)}", f"Run this target?\n\nFrames {row['wait']}   PID {row['pid']}\n{row['species']} Lv{row['level']}  {row['nature']}  IV {wild_iv_text(row)}") + stop_first):
             return
         if not self.tree.exists(sel[0]) or self.rows[int(sel[0])] is not row:
             return
@@ -1259,6 +1278,15 @@ class App:
                         continue
                     self.show_live_map(data)
                     continue
+                if line.startswith("WILDTRY\t"):
+                    try:
+                        data = json.loads(line.split("\t", 1)[1])
+                    except json.JSONDecodeError:
+                        continue
+                    self.tools.selected = data
+                    self.tools.actual = ""
+                    self.wait_progress.begin(["--target-wait", str(data["wait"])])
+                    continue
                 if line.startswith("ROW\t"):
                     try:
                         data = json.loads(line[4:])
@@ -1270,13 +1298,17 @@ class App:
                     continue
                 if self.tools.feed(line):continue
                 self.wait_progress.feed(line, len(self.rows))
-                if line.startswith((L('[等待]', '[Waiting]'), L('[录制]', '[Recording]'))):
+                if line.startswith((L('[重启]', '[Reset]'), L('[等待]', '[Waiting]'), L('[录制]', '[Recording]'))):
                     self.status.config(text=line.strip().split("]", 1)[-1].strip())
                     self.log(line)
                     continue
                 if line.startswith(L("[进度]", "[Progress]")):
                     self.status.config(text=line.strip().split("]", 1)[-1].strip() + L(f"，已找到 {len(self.rows)} 个", f", {len(self.rows)} found"))
                     continue
+                if line.startswith(L("[复核]", "[Retry]")):
+                    self.status.config(text=line.split("]", 1)[-1].strip())
+                    if L("搜索范围内没有命中", "No hit in this range") in line:
+                        self.last_note = line
                 if line.startswith(L("[错误]", "[Error]")) or L("没有满足条件的目标", "no targets meet the conditions") in line:
                     self.last_note = line
                     self.note_open = line.startswith(L("[错误]", "[Error]"))
@@ -1312,7 +1344,8 @@ class App:
         name = zh_name(sp, r.get("species", "")) + (L(f"（{r['letter']}）", f" ({r['letter']})") if r.get("letter") else "")
         self.tree.insert("", "end", iid=str(i), tags=("a" if i % 2 == 0 else "b",), values=(
             L('验证中', 'Checking'), f"{r['wait']:,}", r["press"], r["pid"], species_cell(name, r["shiny"]), r.get("level") or "",
-            g, r["nature"], abilities.name(r.get("ability_id")), L(" 或 ", " or ").join(dict.fromkeys("/".join(map(str, o)) for o in r.get("iv_options", [r["ivs"]]))),
+            g, r["nature"], abilities.name(r.get("ability_id")),
+            wild_iv_text(r),
             "★" if r["shiny"] else ""))
         self.tools.insert(i,r)
 
@@ -1452,7 +1485,7 @@ class App:
         return 'break'
 
     def busy(self, running, text):
-        for button in (self.b_import, self.b_manual, self.b_capture, self.b_reset, self.b_refresh):
+        for button in (self.b_import, self.b_capture, self.b_reset, self.b_auto_reseed, self.b_refresh):
             button.config(state='disabled' if running else 'normal')
         self.b_search.config(state="disabled" if running else "normal")
         self.refresh_run_button()

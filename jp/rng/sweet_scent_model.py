@@ -11,9 +11,8 @@ The model therefore returns every plausible outcome ("variants") for a seed:
   * bands far from a boundary have one variant;
   * near a boundary both neighbouring variants are kept.
 A prediction is `reliable` when all variants share the PID (so shiny, nature,
-gender, species, level are certain). IV conditions are only accepted when
-every variant satisfies them; a live hit counts when the real IVs equal one
-of the variants.
+gender, species, level are certain). Search narrows the IV variants to those
+matching the filters; only the retained outcomes can count as live hits.
 
 Measured (logs/, config/addresses_<code>.json):
   BPEJ Emerald JP: offset 262 (17/17). calls<=120 -> before IV1;
@@ -24,7 +23,10 @@ Measured (logs/, config/addresses_<code>.json):
                    before IV1: 145..235 (Route 3)
                    the extra call was always AFTER the PID loop.
 """
+from copy import copy
 from .emerald_rng import advance, next_state
+from .pokemon import ivs_from_words
+from .wild_candidates import qualified
 from .encounter_predictor import generate_wild
 
 # band = (max_calls, [interrupt options], pid_certain)
@@ -49,9 +51,14 @@ PROFILES["BPGJ"] = PROFILES["BPRJ"]  # LeafGreen: same engine (verified live on 
 # RS: all 18 land-encounter routes per game validated (288 calibration samples).
 # Offsets 257..259; NPC interference can still invalidate a target (Route 117).
 # Delay is always measured in the running game.
-# Short loops admit H1/H2/H4 IV outcomes; longer loops are excluded.
-RS_PROFILE = {"offset": 258, "bands": [(37, [None, "before_iv1", "before_iv2"], True),
-                                      (10 ** 6, [None, "before_iv1", "before_iv2", 120], False)]}
+# In ordinary R/S encounters the modeled call-120 interrupt cannot change
+# the PID before call 120. Retain all three IV timings through that band.
+# Safari has an extra roll and has not been validated beyond the older limit.
+RS_IV_TIMINGS = [None, "before_iv1", "before_iv2"]
+RS_PROFILE = {"offset": 258, "bands": [(119, RS_IV_TIMINGS, True),
+                                      (10 ** 6, RS_IV_TIMINGS + [120], False)]}
+RS_SPECIAL_PROFILE = {"offset": 258, "bands": [(37, RS_IV_TIMINGS, True),
+                                              (10 ** 6, RS_IV_TIMINGS + [120], False)]}
 PROFILES["AXVJ"] = RS_PROFILE
 PROFILES["AXPJ"] = RS_PROFILE
 # FRLG Tanoby Chambers, wild Unown (letter loop, rng/unown.py): 40/40 live
@@ -77,6 +84,19 @@ def _gen(gen_seed, tid, sid, slots, base, opt, lead=None, slot_roll=None):
     return generate_wild(gen_seed, tid, sid, slots, opt, lead, slot_roll)
 
 
+def _rs_variants(base):
+    """Only the IV words change. Avoid rolling the same PID loop twice."""
+    second = advance(base.seed, base.calls)
+    first = advance(base.seed, base.calls - 1)
+    third = next_state(second)
+    h2, h4 = copy(base), copy(base)
+    h2.interrupt_at, h4.interrupt_at = base.calls - 2, base.calls - 1
+    h2.calls = h4.calls = base.calls + 1
+    h2.ivs = ivs_from_words(second >> 16, third >> 16)
+    h4.ivs = ivs_from_words(first >> 16, third >> 16)
+    return [base, h2, h4]
+
+
 def predict(gen_seed, tid, sid, slots=None, profile=None, lead=None, slot_roll=None):
     """Most likely outcome, with .variants (all plausible outcomes),
     .reliable (PID certain) and .ivs_certain (one IV outcome only).
@@ -85,10 +105,17 @@ def predict(gen_seed, tid, sid, slots=None, profile=None, lead=None, slot_roll=N
     base = generate_wild(gen_seed, tid, sid, slots, None, lead, slot_roll)
     if base.letter is not None:
         profile = UNOWN_PROFILE
+    elif profile is RS_PROFILE and (lead is not None or slot_roll is not None):
+        profile = RS_SPECIAL_PROFILE
     for max_calls, opts, pid_certain in profile["bands"]:
         if base.calls <= max_calls:
             break
-    variants = [_gen(gen_seed, tid, sid, slots, base, o, lead, slot_roll) for o in opts]
+    if profile is RS_PROFILE:
+        variants = _rs_variants(base)
+        if not pid_certain:
+            variants.append(_gen(gen_seed, tid, sid, slots, base, 120, lead, slot_roll))
+    else:
+        variants = [_gen(gen_seed, tid, sid, slots, base, o, lead, slot_roll) for o in opts]
     r = variants[0]
     r.variants = variants
     r.reliable = pid_certain and len({v.pid for v in variants}) == 1
@@ -116,7 +143,7 @@ def iter_press_seeds(ready_seed, min_wait, max_wait, criteria, tid, sid, slots=N
     schedule: optional list of the seeds at the start of each frame after the
     ready state (needed when the menu does not advance exactly 1 per frame).
     Without it, 1 advance per frame is assumed (verified for Emerald).
-    A candidate is accepted only if EVERY plausible variant meets the criteria.
+    Only matching variants are carried forward for actual encounter checks.
     """
     found = 0
     if schedule is not None:
@@ -129,11 +156,30 @@ def iter_press_seeds(ready_seed, min_wait, max_wait, criteria, tid, sid, slots=N
                 yield s
                 s = next_state(s)
         seeds = arith()
+    # On a normal lead the first random call chooses the slot. Skip the
+    # expensive PID rerolls for other species, keeping the exact same schedule.
+    allowed = None
+    if slots and lead is None and getattr(criteria, 'species', None) and len(slots) in (5, 12):
+        from .encounter_predictor import land_slot, water_slot
+        roll = water_slot if len(slots) == 5 else land_slot
+        allowed = {i for i, entry in enumerate(slots) if entry and entry[0] in criteria.species}
+    # R/S Sweet Scent uses the third draw for nature on both land and water.
+    # Never assume this for a lead modifier, Safari, or letter-specific slot.
+    nature = None
+    if (profile is RS_PROFILE and lead is None and
+            not any(e and len(e) > 4 for e in slots or ())):
+        nature = getattr(criteria, "nature", None)
     for w, press in zip(range(min_wait, max_wait + 1), seeds):
         if progress and w % 20000 == 0:
             progress(w, max_wait)
-        r = predict(advance(press, offset), tid, sid, slots, profile, lead)
-        if (r.reliable or not reliable_only) and all(criteria.match(v) for v in r.variants):
+        gen_seed = advance(press, offset)
+        if allowed is not None and roll(next_state(gen_seed) >> 16) not in allowed:
+            continue
+        if nature is not None and (advance(gen_seed, 3) >> 16) % 25 != nature:
+            continue
+        r = predict(gen_seed, tid, sid, slots, profile, lead)
+        r = qualified(r, criteria) if r.reliable or not reliable_only else None
+        if r is not None:
             yield (w, press, r)
             found += 1
             if limit > 0 and found >= limit:

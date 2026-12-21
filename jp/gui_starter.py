@@ -225,7 +225,6 @@ class StarterWindow:
         self.app.invalidate_other_page(self)
         if hasattr(self, "quick"):
             self.quick.imported(code)
-        self.log(L("请点「打开游戏 / 手动定位」。\n", "Click Open game / set up by hand.\n"))
         return True
 
     def criteria_args(self, running_selected=False):
@@ -263,7 +262,8 @@ class StarterWindow:
         except ValueError as e:
             messagebox.showerror(L("条件有误", "Invalid conditions"), str(e), parent=self.win)
             return
-        if '--reset-seed' in (extra or ()) and not self.G.confirm_reset():
+        extra = self.G.reset_options(self, mode, extra)
+        if extra is None:
             return
         if mode in ("search", "capture", "manual"):
             self.rows = []
@@ -280,7 +280,7 @@ class StarterWindow:
         args += extra or []
         if "--checkpoint-every" not in args:
             args += ["--checkpoint-every", self.app.checkpoint_interval()]
-        self.reset_search="--reset-seed" in args
+        self.reset_search = "--reset-seed" in args or "--auto-reseed" in args
         self.mode = mode
         self.out.begin(mode)
         self.wait_progress.begin(args)
@@ -552,9 +552,10 @@ class StarterWindow:
 
     def busy(self, running, text):
         self.b_reset.config(state="disabled" if running else "normal")
+        self.b_auto_reseed.config(state="disabled" if running else "normal")
         for box in (self.guide_box, self.prize_box):
             box.config(state="disabled" if running else "readonly")
-        for b in (self.b_import, self.b_manual, self.b_capture, self.b_search, self.b_refresh):
+        for b in (self.b_import, self.b_capture, self.b_search, self.b_refresh):
             b.config(state="disabled" if running else "normal")
         self.b_stop.config(state="normal" if running else "disabled")
         self.G.set_running_dot(self, running)
@@ -675,7 +676,7 @@ class StarterWindow:
                 if line.startswith(L("[进度]", "[Progress]")):
                     self.status.config(text=line.strip().split("]", 1)[-1].strip() + L(f"，已找到 {len(self.rows)} 个", f", {len(self.rows)} found"))
                     continue
-                if line.startswith((L("[等待]", "[Waiting]"), L("[录制]", "[Recording]"))):
+                if line.startswith((L("[重启]", "[Reset]"), L("[等待]", "[Waiting]"), L("[录制]", "[Recording]"))):
                     self.status.config(text=line.strip().split("]", 1)[-1].strip())
                     continue
                 if line.startswith(L("[错误]", "[Error]")) or L("没有满足条件的目标", "no targets meet the conditions") in line:

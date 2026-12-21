@@ -62,7 +62,7 @@ class EggSession:
                 time.sleep(.15)
         if not self.alive():
             raise RuntimeError(L('启动期间模拟器已关闭，请重新打开游戏。','VBA closed during startup. Open the game again.'))
-        raise RuntimeError(L('无法连接模拟器，已自动重试两次。请关闭暂停或拦截提示，再点「打开游戏 / 手动定位」。','Could not connect after two retries. Clear any prompts, unpause and open the game again.'))
+        raise RuntimeError(L('无法连接模拟器，已自动重试两次。请关闭暂停或拦截提示，再重新导入存档。','Could not connect after two retries. Clear any prompts, unpause and reimport your save.'))
 
     def start(self,source=None,progress=None):
         src=Path(source or ROOT)/'emulator'
@@ -271,7 +271,7 @@ class EggSession:
                     if accept:rows[0][0]+=anchor
                     else:rows.shift(anchor)
                 return rows
-        raise ValueError(L('领取乱数校准未通过，已保留待领蛋。请面朝爷爷重新读取。','Pickup calibration failed. Egg retained. Face the Day-Care Man and retry.'))
+        return None
     def search(self,count,cancel,progress,accept=None):
         self.mark=None
         c=self.c
@@ -284,13 +284,23 @@ class EggSession:
         rows=[]
         try:
             c.set_fast(True)
-            for j in range(52):
+            # A dialogue transition can land on a frame with unstable timing.
+            # Replay only the approach to the confirmation from the same pending
+            # egg. Do not regenerate an egg or relax the independent checks.
+            for attempt,delay in enumerate((0,11,37,73)):
                 if cancel.is_set():return []
-                progress(L('正在定位领蛋对话','Finding pickup dialog'),j+1,52)
-                data=c.chain('MSAVE eggFinal','INPUTS A:2,_:16','READ %08X 80'%self.addr)
-                if self.valid(decode(bytes.fromhex(data[-1]['_raw']))):break
-            else:raise RuntimeError(L('未领到蛋。请站在培育屋爷爷面前，面朝他，不要先对话。','Face the Day-Care Man next to him before starting a conversation.'))
-            rows=self._pickup_rows(count,parents,cancel,progress,accept)
+                if attempt:
+                    progress(L('正在重新校准领蛋时机','Recalibrating pickup'),attempt,3)
+                    c.chain('MLOAD eggStart','IDLE %d'%delay)
+                for j in range(52):
+                    if cancel.is_set():return []
+                    progress(L('正在定位领蛋对话','Finding pickup dialog'),j+1,52)
+                    data=c.chain('MSAVE eggFinal','INPUTS A:2,_:16','READ %08X 80'%self.addr)
+                    if self.valid(decode(bytes.fromhex(data[-1]['_raw']))):break
+                else:raise RuntimeError(L('未领到蛋。请站在培育屋爷爷面前，面朝他，不要先对话。','Face the Day-Care Man next to him before starting a conversation.'))
+                rows=self._pickup_rows(count,parents,cancel,progress,accept)
+                if rows is not None:break
+            else:raise ValueError(L('领取乱数校准未通过，已保留待领蛋。请面朝爷爷重新读取。','Pickup calibration failed. Egg retained. Face the Day-Care Man and retry.'))
         finally:
             self.restore()
         if rows and not cancel.is_set():self.mark=before;self.report=progress

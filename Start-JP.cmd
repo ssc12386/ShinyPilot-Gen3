@@ -1,11 +1,16 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+if not exist "build\app\run.py" (
+    echo Build the mGBA sources and run mgba\stage_app.py first. See README.md.
+    pause
+    exit /b 1
+)
 where py >nul 2>&1
 if errorlevel 1 (
-    python run.py jp
+    python "build\app\run.py" jp
 ) else (
-    py -3 run.py jp
+    py -3 "build\app\run.py" jp
 )
 if errorlevel 1 (
     echo Check Python 3, Tkinter and your local files. See README.md.

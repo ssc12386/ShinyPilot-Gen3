@@ -23,8 +23,8 @@ def _advice(page, step, reason, code):
             'Check the selected game, import its matching .sav, then read the position again.')
     if step in ('manual', 'open'):
         return L('游戏没有打开', 'Game did not open'), L(
-            '检查游戏和存档是否匹配，关闭模拟器弹窗后再点「打开游戏」。',
-            'Check the game and save match, close any emulator dialogs, then click Open game.')
+            '检查游戏和存档是否匹配，关闭模拟器弹窗后重新导入存档。',
+            'Check the game and save match, close any emulator dialogs, then reimport your save.')
     if step == 'ids':
         return L('表里 ID 刷取中断', 'ID generation interrupted'), L(
             '检查游戏版本、目标 ID 和姓名设置，关闭模拟器弹窗后再开始。',
@@ -34,6 +34,10 @@ def _advice(page, step, reason, code):
             '确认队伍有空位，按孵蛋站位图站好，关闭游戏菜单后重新读取当前位置。',
             'Keep a free party slot. Follow the breeding guide, close the in-game menus and read the position again.')
     if step == 'run':
+        if code == 2 and ('搜索范围内没有命中' in text or 'no hit in this range' in text):
+            return L('候选已全部检查', 'All candidates checked'), L(
+                '可以在当前位置扩大搜索范围或放宽个体值条件，再点「按条件重新筛选」。',
+                'Increase the frame range or loosen the IV filters and search again from this position.')
         return (L('未命中选中的目标', 'Target missed') if code == 2 else L('刷取未完成', 'Hunt incomplete')), L(
             '检查游戏画面和站位，再点击「读取当前位置」，选一个新目标。',
             'Check your position, click Read current position and select a new target.')

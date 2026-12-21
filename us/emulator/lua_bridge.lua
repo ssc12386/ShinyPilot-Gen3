@@ -294,7 +294,24 @@ handlers.INPUTS = function(a)
                (a[2] == "trace" and ("\ntrace=" .. table.concat(tr, ",")) or "")
 end
 
-handlers.RELEASE = function() held = {}; apply_input(); return true, "" end
+-- During an IV probe the player's original menu is always slot 2.
+-- A cancellation between WATCH/REEL and the normal rewind must also
+-- return input there, never on the temporary battle screen.
+local probing_iv = false
+handlers.IVBEGIN = function() probing_iv = true; return true, "" end
+handlers.IVEND = function()
+  held = {}; apply_input()
+  if probing_iv then
+    savestate.load(savestate.create(2))
+    last_seed = seed(); cur_index = nil
+    probing_iv = false
+  end
+  return true, ""
+end
+handlers.RELEASE = function()
+  if probing_iv then return handlers.IVEND() end
+  held = {}; apply_input(); return true, ""
+end
 
 handlers.SAVE = function(a) savestate.save(savestate.create(tonumber(a[1]))); return true, "" end
 handlers.LOAD = function(a)
@@ -584,6 +601,10 @@ handlers.PRESSAT = function(a)
     end
     if current == target then
       if check_abort() then return false, "aborted" end
+      -- One pre-input point, replaced for the next ascending candidate.
+      if probing_iv and prefix == "ivcursor" then
+        handlers.MSAVE({"ivcursor"})
+      end
       local f0 = emu.framecount()
       held = {[key] = true}
       for j = 1, hold do step() end

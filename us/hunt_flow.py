@@ -82,6 +82,8 @@ def prepare(c, cmds):
             if not getattr(c,'trace_end',None):
                 return
             origin,last=c.trace_end
+    elif getattr(c, "iv_wait", None) and first == "LOAD 2" and verb == "PRESSAT":
+        target = min(c.iv_wait, int(words[4]))
     elif a.target_wait is not None and verb=='PRESSAT' and (first=='LOAD 2' or first.startswith('MLOAD cp_') or first=='MLOAD fish119'):
         origin=int(words[7]) if len(words)>7 else 0
         target=min(a.target_wait,int(words[4])+origin)
@@ -136,6 +138,27 @@ def prepare(c, cmds):
     return folder,key,origin,skip,trace,token
 
 def chain(c,cmds,timeout,fast):
+    wait = getattr(c, "iv_wait", None)
+    # Only the primary field press may use this cursor. Offset retries,
+    # menu reopenings and Route 119's hook use their own start states.
+    if wait and len(cmds) >= 2 and cmds[0] == "LOAD 2" and cmds[1].startswith("PRESSAT "):
+        parts = cmds[1].split()
+        if len(parts) == 5 and int(parts[4]) == wait + 1000:
+            origin = getattr(c, "iv_origin", 0)
+            if not 0 < origin < wait:
+                origin = 0
+            c.iv_origin = 0
+            parts[4] = str(wait + 1000 - origin)
+            press = " ".join(parts) + f" 0 ivcursor {origin} -1"
+            first = "MLOAD ivcursor" if origin else "LOAD 2"
+            out = _chain(c, (first, press, *cmds[2:]), timeout, fast)
+            if int(out[1]["waited"]) + origin == wait:
+                c.iv_origin = wait
+            return out
+    return _chain(c, cmds, timeout, fast)
+
+
+def _chain(c,cmds,timeout,fast):
     plan=prepare(c,cmds)
     if not plan:
         return c._chain(*cmds,timeout=timeout,fast=fast)

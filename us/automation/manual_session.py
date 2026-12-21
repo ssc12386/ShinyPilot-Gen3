@@ -110,7 +110,7 @@ def open_manual(rom, code):
     return v
 
 
-def capture_current(rom, code, slot=2, hint=L('请先点“打开游戏 / 手动定位”，再站好位置并选中甜甜香气。', 'First click “Open game / set up by hand”, then stand in place and select Sweet Scent.'),
+def capture_current(rom, code, slot=2, hint=L('请先导入存档，进入游戏后站好位置并选中甜甜香气。', 'Import your save, continue the game and highlight Sweet Scent.'),
                     close_menus=False):
     from main import VBA
     from emulator.controller import Controller, IPC

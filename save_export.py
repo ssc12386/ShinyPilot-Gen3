@@ -122,12 +122,16 @@ def write_copy(raw, path):
         raise ValueError(L('请使用 .sav 扩展名。', 'Use the .sav extension.'))
     with path.open('xb') as out:
         try:
-            out.write(raw)
+            if out.write(raw) != len(raw):
+                raise OSError(L('存档写入不完整。', 'Incomplete save write.'))
             out.flush()
+            os.fsync(out.fileno())
         except OSError:
             out.close()
             path.unlink(missing_ok=True)
             raise
+    if path.read_bytes() != raw:
+        raise OSError(L('导出校验失败，请换一个位置重试。', 'Verification failed. Try another destination.'))
     return path
 
 
@@ -150,12 +154,54 @@ def target_for(flow, page):
     return flow.results.get(code)
 
 
-def export(flow, page, *, choose=False):
+def _choose_copy(flow, raw, name, title, source=None):
+    folder = getattr(flow, 'export_folder', None)
+    while True:
+        options = {'initialdir': str(folder)} if folder and folder.is_dir() else {}
+        dest = filedialog.asksaveasfilename(parent=flow.root, defaultextension='.sav',
+                title=title, filetypes=[('GBA save', '*.sav')], initialfile=name,
+                confirmoverwrite=False, **options)
+        if not dest:
+            return None
+        if source is not None and source.read_bytes() != raw:
+            raise ValueError(L('选择位置时游戏又保存了。请重新导出最新进度。',
+                               'The game saved again. Export the latest progress again.'))
+        try:
+            path = write_copy(raw, dest)
+        except FileExistsError:
+            folder = Path(dest).parent
+            flow.warn(L('不会覆盖已有文件。请选择新的文件名。', 'Choose a new name to keep the existing file.'))
+            continue
+        flow.export_folder = path.parent
+        return path
+
+
+def _imported_bytes(original):
+    if not original or not original.is_file():
+        raise ValueError(L('请先导入存档。', 'Import a save first.'))
+    raw = original.read_bytes()
+    # The emulation copy omits the optional 16-byte RTC trailer. The import
+    # backup retains it. Never substitute a backup for a different save.
+    backup = original.with_suffix('.sav.original')
+    if backup.is_file():
+        source = backup.read_bytes()
+        if len(source) in (len(raw), len(raw)+16) and source.startswith(raw):
+            return source
+    return raw
+
+
+def export(flow, page, *, choose=False, original_only=False):
     from quick_flow import read_progress
+    prompt = getattr(flow, 'ask_export_path', False)
+    source = None
+    title = L('导出游戏存档 · 选择保存位置', 'Export game save')
     if flow.app.any_running():
         return flow.warn(L('请等当前任务结束再导出。','Wait until the active task finishes.'))
     try:
         if page is flow.ids:
+            if original_only:
+                raise ValueError(L('表里 ID 使用新游戏，请用「一键导出存档」保存结果。',
+                                   'Trainer ID uses a new game. Export the result instead.'))
             panel = page.save_panel
             if not panel.path or not panel.verified:
                 raise ValueError(L('请先完成表里 ID 刷取并通过存档验证。','Complete and verify the Trainer ID save first.'))
@@ -177,16 +223,38 @@ def export(flow, page, *, choose=False):
             else:
                 directory = Path(ROOT)/'emulator/vba-rr'
                 original = rom.with_suffix('.sav')
-            target = target_for(flow,page)
-            raw = read_progress(directory/'battery'/rom.with_suffix('.sav').name, original)
-            label = describe(raw, code, target=None if choose else target)
+            if original_only:
+                raw = _imported_bytes(original)
+                label = L('导入时的原档', 'Original')
+                title = L('导出原始存档 · 不含导入后的进度', 'Export original save before gameplay')
+            else:
+                target = None if choose else target_for(flow, page)
+                source = directory/'battery'/rom.with_suffix('.sav').name
+                if hasattr(flow, 'flush_save'):
+                    flow.flush_save(page)
+                raw = read_progress(source, original, require_change=not prompt)
+                if prompt:
+                    parts = save_parts(raw, code)
+                    if target and not locate(parts, code, target):
+                        name = species_name(target[1])
+                        if not messagebox.askyesno('Shiny Pilot',
+                                L(f'游戏存档中还没有本次目标「{name}」。\n请确认已捕捉或领取，并在游戏中保存。\n\n仍要导出当前已保存的进度吗？',
+                                  f'{name} was not found in the last in-game save. Export saved progress anyway?'),
+                                parent=flow.root, default='no'):
+                            return
+                        target = None
+                    elif not target and original and original.is_file() and raw == original.read_bytes()[:len(raw)]:
+                        if not messagebox.askyesno('Shiny Pilot',
+                                L('游戏存档与导入时相同。未在游戏内保存的进度不会导出。\n仍要导出吗？',
+                                  'The save has not changed. Export without unsaved progress?'),
+                                parent=flow.root, default='no'):
+                            return
+                label = describe(raw, code, target=target)
         name = filename(code,label)
-        if choose:
-            dest = filedialog.asksaveasfilename(parent=flow.root, defaultextension='.sav',
-                    title=L('存档另存为','Save as'), filetypes=[('GBA save', '*.sav')], initialfile=name)
-            if not dest:
+        if choose or prompt or original_only:
+            path = _choose_copy(flow, raw, name, title, source)
+            if not path:
                 return
-            path = write_copy(raw, dest)
         else:
             path = save_new(raw, name)
         flow.app.export_notice(path)

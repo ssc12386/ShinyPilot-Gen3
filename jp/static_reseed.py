@@ -105,7 +105,9 @@ def repeat(r,a,boot,search):
         seen_check.add(r.cfg["check_seed"])
         round_no+=1
         S.say(L(f"[搜索] 第 {round_no} 轮 · 新开局种子 {seed:04X} · 0～{a.max_wait} 帧",f"[Search] Round {round_no} · new startup seed {seed:04X} · frames 0–{a.max_wait}"))
-        if search(r):return
+        if search(r) or not a.auto_reseed:
+            return
+        S.say(L("本轮没有符合条件的目标，继续换种子。", "No match. Trying another seed."))
 
 def new_seeds(r,boot,slot,old):
     c=r.c

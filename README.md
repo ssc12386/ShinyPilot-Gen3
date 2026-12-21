@@ -1,112 +1,117 @@
 # Shiny Pilot · 三代自动刷闪工具 / Gen 3
 
-[Windows 中文](#中文) · [Windows English](#english) · [Android 使用说明 / Guide](docs/Android.md) · [第三方版权与源码 / Notices & source](THIRD_PARTY_NOTICES.md) · [许可 / License](LICENSE)
+[中文操作说明](#中文) · [English guide](#english) · [Android](docs/Android.md) · [第三方版权及源码](THIRD_PARTY_NOTICES.md) · [License](LICENSE)
 
-| 公开版本 / Public release | 模拟器 / Emulator | 选择方式 / What to download |
-| --- | --- | --- |
-| [Windows 0.0.5](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5) | VBA-RR v24 | 按系统选一个 EXE，可切换日版和美版。Choose one EXE by Windows version. |
-| [Android 0.1.9](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/android-v0.1.9) | mGBA Libretro | 按游戏地区和界面语言选一个 APK。Choose one APK by game region and UI language. |
+## Windows 0.0.5 · mGBA 0.10.5
 
-安卓版使用 **mGBA © 2013–2026 Jeffrey Pfau** 及贡献者的作品。[MPL 2.0 全文](licenses/MPL-2.0.txt) · [安卓核心对应源码 / Android core source ZIP](https://codeload.github.com/libretro/mgba/zip/0756cfb071bf1031b60777cfa02efa360a015c32)
+**按系统选一个 EXE。** 两个版本都支持日版和美版红宝石、蓝宝石、绿宝石、火红、叶绿。界面为简体中文。请自备游戏和存档。
 
-[试用版操作差异 / Preview notes](docs/Preview.md) 介绍尚未发布的电脑版 mGBA 和安卓新功能。下载上表中的版本请按对应的公开版说明操作。The preview features are separate from the public downloads.
+**Choose one EXE.** Both support JP and US Ruby, Sapphire, Emerald, FireRed and LeafGreen. Chinese UI. Bring your own ROM and save.
 
-## Windows 0.0.5
+| 系统 / System | 下载 / Download |
+| --- | --- |
+| Windows 10 / 11 x64 | [标准版 · Standard EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Win10-11-x64-JP-US.exe) |
+| Windows 7 SP1 x64 | [兼容测试版 · Compatibility EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Win7-SP1-x64-JP-US.exe) |
+| Android 0.1.9 | [四款 APK / Android downloads](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/android-v0.1.9) · [使用说明 / Guide](docs/Android.md) |
 
-| Windows x64 | 下载 / Download | 支持的游戏地区 / Regions |
-| --- | --- | --- |
-| Windows 10 / 11 | [标准版 · Standard EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5/ShinyPilot-Gen3-0.0.5-Win10-11-x64-JP-US.exe) | 日版 JP + 美版 US |
-| Windows 7 SP1 | [兼容测试版 · Compatibility test EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5/ShinyPilot-Gen3-0.0.5-Win7-SP1-x64-JP-US.exe) | 日版 JP + 美版 US |
+[Windows 发布页 / Release](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba) · [校验值 / SHA-256](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/SHA256SUMS.txt)
 
-**游戏 ROM 需自备。只需下载对应系统的一个 EXE。**
-**Bring your own ROM. Download one EXE for your Windows version.**
+mGBA © 2013–2022 Jeffrey Pfau · [MPL 2.0](licenses/MPL-2.0.txt) · [修改后的 Windows 内核源码 ZIP / Modified core source](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip) · [编译和替换 / Build and replace](mgba/README.md)
+
+旧版用户请先在游戏里保存并导出 `.sav`。Please export your in-game save before updating.
 
 ## 中文
 
-两个 EXE 都能切换日版和美版，支持红宝石、蓝宝石、绿宝石、火红、叶绿。界面可选中文或英文。
+### 首次打开
 
-### 选择下载
+1. 选择一个与系统匹配的 EXE，放在可写入的目录。首次打开需要解包，请等主窗口出现。两个安装包都在 Windows 11 上测试过，尚未在 Windows 7 和 10 真机验证。
+2. 在右上角选「日版」或「美版」，把自己备份并解压的原版 v1.0 `.gba` 拖入工具。文件名不限。也可以右键「一键导出存档」选择「选择游戏或存档…」。
+3. 选游戏和任务，备份原始 `.sav` 后点「导入存档」。游戏会自动打开，在游戏里选择继续。也可以同时拖入一份游戏和匹配的存档。换档时若游戏在后台，点「回到游戏」。先在游戏里保存，再点「已保存，关闭并导入」。
 
-Windows 10 / 11 64 位用户下载标准版。Windows 7 SP1 64 位用户下载兼容测试版。只需其中一个 EXE。两个版本均已在 Windows 11 上测试，Windows 7 和 Windows 10 尚未真机验证。程序内含运行环境、VBA-RR 和站位参考图，不含游戏 ROM 或存档。
+### 读取位置和选择目标
 
-### 第一次使用
+- **野生 · 甜甜香气**　站在可以遇敌的位置，打开队伍菜单，把光标放到「甜甜香气」，先别按 A。
+- **野生 · 钓鱼**　将钓竿登记到 SELECT，面朝水格，先别甩竿。在 119 号道路寻找丑丑鱼时，如果日志提示「普通钓点」，换一个水格再读。
+- **定点**　查看目标的站位图。红宝石、蓝宝石刷御三家时，在 101 号道路面朝博士的背包，先别按 A。需要重启换种子时先在这里用游戏菜单保存。
+- **孵蛋**　寄存两只可以生蛋的宝可梦，队伍留一个空位。绿宝石在生蛋前下车站在 117 号道路栅栏缺口下方，关菜单，点「开始刷闪」。先选生蛋目标，再选领取目标。红宝石、蓝宝石、火红、叶绿已有蛋时站在爷爷正下方，面朝他，别按 A，点「读取当前位置」。还没有蛋时按图站好，点「一键等蛋」。
+- **表里 ID**　从新游戏开始。设置目标 ID、名字和性别后点「开始刷取」。请先备份已有进度。
 
-1. 把 EXE 放在有写入权限的文件夹，双击打开。在右上角选择「日版」或「美版」，与自己的游戏文件保持一致。切换地区时工具会重新打开。
-2. 将自己备份的原版 v1.0 游戏解压为 .gba，直接拖入窗口。文件名不限。也可以右键「一键导出」，点「选择游戏或存档…」。如果提示版本不符，请检查游戏地区和版本，改名不会改变版本。
-3. 备份原始 .sav。选择功能页和对应游戏，点击「导入存档」，再点「打开游戏 / 手动定位」，在模拟器里继续游戏。也可以在对应功能页把一份 .gba 和一份 .sav 一起拖进窗口。
+野生和定点刷闪请保持对应画面，点「读取当前位置」。设置筛选条件后点「按条件重新筛选」。从预测表选一行，点「刷选中目标」。执行时不要按游戏键或关闭游戏。命中后在同一窗口继续操作。
 
-### 读取位置并选择目标
+### 重启换种子
 
-- 野生刷闪 · 甜甜香气　站在可遇敌的位置，打开队伍菜单，把光标放在「甜甜香气」上，先别按 A。
-- 野生刷闪 · 钓鱼　将钓竿登记到 SELECT，面朝水格，先别甩竿。119 号道路刷丑丑鱼时，如果日志提示「普通钓点」，换一个水格再读。
-- 定点刷闪　打开「全部定点目标与刷法」，双击目标查看站位图。红宝石和蓝宝石刷御三家时，在 101 号道路面对博士的背包，先别按 A。需要重启换种子时，先在背包旁用游戏菜单保存。
-- 孵蛋刷闪　先寄存两只可以生蛋的宝可梦，队伍留一个空位。点「查看孵蛋站位图与刷法」确认站位。
-  - 绿宝石　想刷闪光时，请在爷爷还没有蛋时开始。在 117 号道路栅栏缺口下方下车，关菜单，点「读取当前位置」。先选生蛋目标并点击「刷选中目标」，生成蛋后再从新列表选取领取目标。
-  - 红宝石、蓝宝石、火红、叶绿　先看爷爷有没有蛋。有蛋时紧挨着站在他正下方，面朝他，别按 A，点「读取当前位置」。没有蛋时，按站位图在培育屋外的路上站好，关菜单，点「读取当前位置」。工具会自动走路等蛋并列出领取目标。
-
-野生和定点刷闪请保持对应画面，点击「读取当前位置」。可勾选「仅闪光」并设置筛选条件，调整后点「按条件重新筛选」。选中预测表里的一行，点击「刷选中目标」。执行期间请勿操作模拟器。
-
-表里 ID 从新游戏开始。打开「表里 ID」页，设置目标 ID、主角名和性别，点击「开始刷取」。无需导入原来的存档。
+有「重启换种子」按钮时，单击可以换一次种子。勾选「未找到目标时自动重启换种子」后再启动换种，工具会在没有匹配项时继续重启，找到目标或点击「停止」时结束。红蓝宝石重启时会临时推进模拟时钟。每次重启都会读回游戏内最后一次保存的位置，请先在目标旁保存。
 
 ### 导出与更新
 
-捕捉或领取后，先在游戏菜单里保存。等保存完成，再回工具点击「一键导出」。导出的 .sav 放在 EXE 同目录下的「导出存档」文件夹。右键该按钮可以另存为或打开导出目录。表里 ID 刷取完成并通过验证后也可导出。
+- **带走最新进度**　捕捉或领取后先在游戏菜单里保存（日版为「レポート」），等保存完成，再点「一键导出存档」或模拟器「游戏 → 导出存档…」。选择文件夹和新文件名。若提示没检测到目标，先取消并核对队伍、电脑盒子和游戏内保存。
+- **拿回导入时的文件**　点「导出原始存档」。它不包含导入后新捕捉的宝可梦。已有同名文件时请换一个名字。
+- **从旧版迁移**　先在旧版游戏里保存，导出 `.sav`，关闭旧工具和模拟器。打开新版后重新导入游戏和存档，再读取当前位置。旧版即时存档、定位记录和预测表不能直接沿用。
 
-更新前请保存并导出进度，关闭旧程序和模拟器。不同系统版本使用独立的数据目录。切换版本后重新导入对应游戏和 .sav，再读取当前位置。模拟器即时存档 .sgm 不能代替 .sav。
+### 默认键位
 
-### 从源码运行
-
-下载源码后解压到可写目录。建议使用 Windows 64 位 Python 3.12 和 Tkinter。需要拖放时安装 tkinterdnd2。源码包不含模拟器、游戏或完整站位图。请将自己准备的 Lua 版 VBA-RR v24 的 vba-rr.exe、lua5.1.dll、lua51.dll 放进 jp/emulator/vba-rr/ 或 us/emulator/vba-rr/。双击 Start-JP.cmd 或 Start-US.cmd。也可以把游戏文件放进 jp/work/ 或 us/work/ 后启动。源码版的「导出存档」目录在项目根目录。
+方向键移动，Z 确认，X 取消，Enter 是 START，退格是 SELECT，A / S 对应 L / R，空格加速，P 暂停或继续。点模拟器「键位」菜单中的按键，再按新键即可修改。
 
 ## English
 
-Both executables support Japanese and US copies of Ruby, Sapphire, Emerald, FireRed and LeafGreen. The interface is available in English and Chinese.
+### Get started
 
-### Choose a download
+The Windows interface is in Simplified Chinese. Both executables support Japanese and US games. Both were tested on Windows 11. Native Windows 7 and 10 testing is pending.
 
-Download the standard edition for 64-bit Windows 10 or 11, or the compatibility test edition for 64-bit Windows 7 SP1. You only need one EXE. Both editions were tested on Windows 11. Native Windows 7 and 10 testing is still pending. Each EXE includes the runtime, VBA-RR and position guides. Supply your own ROM and save.
+1. Download one EXE for your system. Put it in a writable folder and allow time for the first launch.
+2. Select 日版 (Japan) or 美版 (USA) at the top right. Drop your own uncompressed original v1.0 `.gba` into the tool. Any filename works. Alternatively, right-click 一键导出存档 and use 选择游戏或存档… to browse.
+3. Back up your original `.sav`. Select the game and task, then click 导入存档 (Import save). The game opens automatically. Choose Continue in the game. A matching game and save can also be dropped together.
 
-### First launch
+### Hunt
 
-1. Put the EXE in a writable folder and run it. Choose JP or US at the top right to match your game. The app restarts when you change regions.
-2. Drag your own extracted, original v1.0 .gba file into the window. Any filename works. You can also right-click Quick export and choose **Select game or save…**. If the app rejects a file, check its region and revision.
-3. Back up your original .sav. Choose the tab and game, click Import save, then Open game / set up by hand. Continue in the emulator. You can also drop one .gba and its matching .sav together on the selected tab.
+- **Sweet Scent** — Stand where encounters are possible and highlight Sweet Scent in the party menu without pressing A.
+- **Fishing** — Register a rod to SELECT and face the water without casting. For Feebas on Route 119, try another tile if the log shows 普通钓点.
+- **Static encounters** — Follow the position guide. For Ruby or Sapphire starters, face the bag on Route 101 without pressing A. Save there before using a restart.
+- **Eggs** — Deposit compatible parents and leave a party slot free. In Emerald, dismount below the Route 117 fence gap before an egg is ready. Close the menu, press 开始刷闪 and select a generation target, then a pickup target. In Ruby, Sapphire, FireRed or LeafGreen, face the man from directly below when an egg is ready and read the position without pressing A. If necessary, use 一键等蛋 to wait for an egg from the position shown.
+- **Trainer IDs** — Back up any progress. Start a new game through 表里 ID, set the target IDs, name and gender and click 开始刷取.
 
-### Read the position and choose a target
+For wild and static encounters, click 读取当前位置 (Read position). Adjust filters with 按条件重新筛选. Select a prediction and click 刷选中目标 (Hunt selected target). Leave the game window open and avoid pressing game keys until control returns.
 
-- Wild shiny · Sweet Scent — Stand where encounters are possible. Highlight Sweet Scent in the party menu without pressing A.
-- Wild shiny · Fishing — Register a rod to SELECT. Face the water and wait before casting. For Feebas on Route 119, try another tile if the log reports a regular fishing tile.
-- Static shiny — Double-click an entry in the target guide to see the required position. For Ruby and Sapphire starters, face Professor Birch’s bag on Route 101 without pressing A. Save in game beside the bag before using the restart and reseed option.
-- Breeding — Deposit compatible parents and leave a party slot free. Open Breeding guide & positions for the current game.
-  - Emerald — To hunt a shiny, start before an egg is ready. Dismount below the fence gap on Route 117, close the menu and click Read current position. Choose a generation target, click Hunt selected target, then choose a pickup target from the new list.
-  - Ruby, Sapphire, FireRed and LeafGreen — If an egg is ready, stand immediately below the man, face him and click Read current position without pressing A. Otherwise, stand on foot on the path shown in the guide, close the menu and click Read current position. The tool walks until an egg is ready and lists pickup targets.
+When available, 重启换种子 restarts once. Select 未找到目标时自动重启换种子 to retry until a match appears or you click 停止. Ruby and Sapphire temporarily advance the emulated clock on restart. Save at the target first.
 
-For wild and static hunts, stay on the indicated screen and click Read current position. Set Shiny only and any other filters. Click Filter again after changing conditions. Select a prediction and click Hunt selected target. Leave the emulator alone during the hunt.
+### Saves and updates
 
-Trainer ID starts a new game. Set the Trainer ID, Secret ID, player name and gender, then click Start. No existing save is needed.
+Catch or receive the Pokémon and **save in-game**. Wait until saving finishes. Click 一键导出存档 or 游戏 → 导出存档… and choose a new filename. If the tool cannot find the target, check your party, PC boxes and in-game save. 导出原始存档 returns the original imported file without later progress.
 
-### Export and update
+To upgrade from VBA-RR, export a current in-game `.sav` and close the old app and emulator. Import your game and save into this version and read the position again. Old emulator states and prediction lists are incompatible.
 
-After catching or receiving your Pokémon, save in the game and wait for saving to finish. Click Quick export to write a .sav to the 导出存档 folder beside the EXE. Right-click Quick export to choose Save as… or open the folder. Trainer ID saves can be exported after verification.
+### Keys
 
-Before updating, save and export your progress and close the old app and emulator. The two Windows editions keep separate data. Import the game and .sav again when switching editions, then read the current position. An emulator .sgm state cannot replace a .sav file.
+Arrows move, Z confirms, X cancels, Enter is START, Backspace is SELECT and A / S map to L / R. Space speeds up the game and P pauses or resumes it. Use 键位 to rebind a key.
 
-### Run from source
+## 从源码运行 / Run from source
 
-Extract the source into a writable folder. Python 3.12 for Windows x64 with Tkinter is recommended. Install tkinterdnd2 for drag and drop. The source archive excludes emulator binaries, games and the full set of position guides. Place your own Lua-enabled VBA-RR v24 files (vba-rr.exe, lua5.1.dll and lua51.dll) in jp/emulator/vba-rr/ or us/emulator/vba-rr/. Run Start-JP.cmd or Start-US.cmd. You may also place game files in jp/work/ or us/work/ before launch. Source builds export to 导出存档 in the project root.
+先按 [内核构建说明](mgba/README.md) 编译播放器和 DLL，或使用解包目录里的同一对文件。然后在仓库根目录使用 Windows x64 Python 3.12 和 Tkinter 生成可运行的源码目录。请使用新目录，已有进度请先导出。下例假设编译结果位于 `build/core`。
+
+[Build the native pair](mgba/README.md) or use the matching player and DLL extracted on first launch. From the repository root, use Windows x64 Python 3.12 with Tkinter. Set the first argument to the folder containing those two files. Use a fresh output directory.
+
+```powershell
+python -B mgba/stage_app.py build/core build/app
+python -B build/app/run.py jp
+python -B build/app/run.py us
+```
+
+日版、美版任选一条启动命令。也可双击 Start-JP.cmd 或 Start-US.cmd。原始工程保留共用的旧接口，构建时由 `mgba/pack.py` 生成 mGBA 版运行文件。源码版如需站位图，可在生成时加 `--assets` 并指定公开版的解包根目录。首次启动后的文件位置见[构建说明](mgba/README.md)。
+
+Use one launch command at a time. The two .cmd shortcuts use the generated app. The shared source is adapted by `mgba/pack.py` during staging. To include position guides, pass `--assets` with the root of an extracted Windows release. The manual file picker works without drag-and-drop support.
 
 ## 测试 / Tests
 
-在 Windows 上从项目根目录运行。部分测试需要本地游戏、存档或校准记录。
-Run from the project root on Windows. Tests that depend on missing local ROMs, saves or calibration data are skipped.
-
 ```powershell
-py -3 -m unittest discover -s jp/tests -t jp
-py -3 -m unittest discover -s us/tests -t us
+python -B -m unittest mgba.test_save_flow
+python -B -m unittest discover -s jp/tests -t jp
+python -B -m unittest discover -s us/tests -t us
 ```
+
+部分测试需要自备游戏、存档或校准记录。Tests requiring missing local files may be skipped.
 
 ## 使用范围 / Scope
 
-[个人非商业使用许可](LICENSE)适用于 Shiny Pilot 的原创代码和文档。[第三方组件](THIRD_PARTY_NOTICES.md)保留各自的许可和源码使用权。项目与任天堂、Game Freak 及 The Pokémon Company 无隶属关系。
+[个人非商业使用许可](LICENSE)仅适用于 Shiny Pilot 原创部分。[第三方组件及修改后的 MPL 源码](THIRD_PARTY_NOTICES.md)保留各自的许可和权利。项目与任天堂、Game Freak 及 The Pokémon Company 无隶属关系。
 
-The [personal non-commercial license](LICENSE) covers Shiny Pilot’s original code and documentation. The [third-party licenses and source rights](THIRD_PARTY_NOTICES.md) remain in effect. This project is unaffiliated with Nintendo, Game Freak or The Pokémon Company.
+The [project license](LICENSE) applies only to original Shiny Pilot material. [Third-party terms](THIRD_PARTY_NOTICES.md) govern their respective components, including modified MPL sources. The project is unaffiliated with Nintendo, Game Freak or The Pokémon Company.

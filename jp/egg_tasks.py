@@ -125,14 +125,18 @@ def run(s,req,cancel,progress):
         if s.produce(req['row'],cancel) is False:return dict(stopped=True)
         clear(s)
         progress(L('已保存至槽 9，正在搜索领取目标','Saved to slot 9. Checking pickup frames'),1,1)
-    elif op=='capture':
-        path=index(s)
-        if path.exists():path.unlink()
-    else:raise invalid()
+    elif op!='capture':raise invalid()
     data=s.info()
     pp,party,pid,tid,sid,steps=data
     if not all(pp) or len(party)>=6:
         raise ValueError(L('请寄存两只亲代，队伍至少留一个空位。','Deposit two parents and leave one free party slot.'))
+    if op=='capture':
+        if not s.em and not pid and not req.get('wait_for_egg'):
+            return dict(data=data,message=L('爷爷还没有蛋。按站位图站好后点「一键等蛋」。','No egg yet. Stand as shown and click Wait for egg.'))
+        if pid and req.get('wait_for_egg'):
+            return dict(data=data,message=L('爷爷已经有蛋了。面朝他，别按 A，点「读取当前位置」。','An egg is ready. Face the man without pressing A and click Read current position.'))
+        path=index(s)
+        if path.exists():path.unlink()
     if not pid and not s.em:
         from egg_routes import walk_to_egg,SUPPORTED
         if s.code not in SUPPORTED:raise ValueError(L("请先等爷爷有蛋。","Wait for an egg first."))

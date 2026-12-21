@@ -18,6 +18,8 @@ import time
 
 from emulator.controller import BridgeError
 from emulator import memory_discovery as md
+from automation.wild_retry import attempts as wild_attempts
+from rng.wild_candidates import qualified
 from rng.emerald_rng import advance
 from rng.pk3 import decode
 from rng.pokemon import is_shiny, fmt_ivs
@@ -359,7 +361,8 @@ class FishingRunner(SweetScentRunner):
                     continue
                 low = self._low119(seq[w])
                 p = self._predict119(seq[w], slots, lead, info["offsets"][int(low)], low and info["special"])
-                if p.reliable and all(criteria.match(v) for v in p.variants):
+                p = qualified(p, criteria) if p.reliable else None
+                if p is not None:
                     yield w, seq[w], p
                     found += 1
                     if limit > 0 and found >= limit:
@@ -468,7 +471,8 @@ class FishingRunner(SweetScentRunner):
                 if progress and w % 20000 == 0:
                     progress(w, mw)
                 _f, p = FM.predict(press, rod, code, self.tid, self.sid, slots, **args)
-                if p is None or not p.reliable or not all(criteria.match(v) for v in p.variants):
+                p = qualified(p, criteria) if p is not None and p.reliable else None
+                if p is None:
                     continue
                 yield w, press, p
                 found += 1
@@ -499,7 +503,7 @@ class FishingRunner(SweetScentRunner):
         if not cands:
             say(L(f"[搜索] 在 {max_wait} 帧内没有满足条件的目标; 请扩大范围或放宽条件", f"[Search] Within {max_wait} frames no targets meet the conditions; widen the range or loosen the conditions"))
             return None
-        for i, (w, press, p) in enumerate(cands, 1):
+        for i, (w, press, p) in enumerate(wild_attempts(self, criteria, cands, slots, say), 1):
             key = "A" if self.cfg["fishing"].get("hook119") else "SELECT"
             say(L(f"[目标 {i}] 等待 {w} 帧 → 按 {key} 的种子 {press:08X}", f"[Target {i}] Wait {w} frames → seed when pressing {key} {press:08X}"))
             say(L(f"          预测: {self._describe(p, slots)}", f"          Predicted: {self._describe(p, slots)}"))
