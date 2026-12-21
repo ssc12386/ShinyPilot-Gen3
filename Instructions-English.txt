@@ -1,7 +1,7 @@
-﻿Shiny Pilot Gen 3 · 0.0.5
-https://github.com/ssc12386/ShinyPilot-Gen3/releases/latest
+Shiny Pilot Gen 3 · Windows 0.0.5 · VBA-RR
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5
 
-Both executables support Japanese and US copies of Ruby, Sapphire, Emerald, FireRed and LeafGreen. The interface is available in English and Chinese. No activation code is required. Personal, non-commercial use only.
+Both executables support Japanese and US copies of Ruby, Sapphire, Emerald, FireRed and LeafGreen. The interface is available in English and Chinese.
 
 Choose a download
 
@@ -18,9 +18,11 @@ Read the position and choose a target
 - Wild shiny · Sweet Scent — Stand where encounters are possible. Highlight Sweet Scent in the party menu without pressing A.
 - Wild shiny · Fishing — Register a rod to SELECT. Face the water and wait before casting. For Feebas on Route 119, try another tile if the log reports a regular fishing tile.
 - Static shiny — Double-click an entry in the target guide to see the required position. For Ruby and Sapphire starters, face Professor Birch’s bag on Route 101 without pressing A. Save in game beside the bag before using the restart and reseed option.
-- Breeding — Use Breeding guide & positions to check parent and party requirements. In Emerald, when starting before an egg is generated, choose the generation target first and the pickup target second.
+- Breeding — Deposit compatible parents and leave a party slot free. Open Breeding guide & positions for the current game.
+  - Emerald — To hunt a shiny, start before an egg is ready. Dismount below the fence gap on Route 117, close the menu and click Read current position. Choose a generation target, click Hunt selected target, then choose a pickup target from the new list.
+  - Ruby, Sapphire, FireRed and LeafGreen — If an egg is ready, stand immediately below the man, face him and click Read current position without pressing A. Otherwise, stand on foot on the path shown in the guide, close the menu and click Read current position. The tool walks until an egg is ready and lists pickup targets.
 
-Keep the game on the indicated screen and click Read current position. Set Shiny only and any other filters. Click Filter again after changing conditions. Select a prediction and click Hunt selected target. Leave the emulator alone during the hunt.
+For wild and static hunts, stay on the indicated screen and click Read current position. Set Shiny only and any other filters. Click Filter again after changing conditions. Select a prediction and click Hunt selected target. Leave the emulator alone during the hunt.
 
 Trainer ID starts a new game. Set the Trainer ID, Secret ID, player name and gender, then click Start. No existing save is needed.
 
@@ -33,3 +35,6 @@ Before updating, save and export your progress and close the old app and emulato
 Run from source
 
 Extract the source into a writable folder. Python 3.12 for Windows x64 with Tkinter is recommended. Install tkinterdnd2 for drag and drop. The source archive excludes emulator binaries, games and the full set of position guides. Place your own Lua-enabled VBA-RR v24 files (vba-rr.exe, lua5.1.dll and lua51.dll) in jp/emulator/vba-rr/ or us/emulator/vba-rr/. Run Start-JP.cmd or Start-US.cmd. You may also place game files in jp/work/ or us/work/ before launch. Source builds export to 导出存档 in the project root.
+
+Third-party notices, licenses and emulator sources
+https://github.com/ssc12386/ShinyPilot-Gen3/blob/main/THIRD_PARTY_NOTICES.md

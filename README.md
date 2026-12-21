@@ -1,6 +1,17 @@
-# Shiny Pilot · 三代自动刷闪工具 0.0.5
+# Shiny Pilot · 三代自动刷闪工具 / Gen 3
 
-[中文](#中文) · [English](#english) · [发布页 / Releases](https://github.com/ssc12386/ShinyPilot-Gen3/releases/latest) · [许可 / License](LICENSE)
+[Windows 中文](#中文) · [Windows English](#english) · [Android 使用说明 / Guide](docs/Android.md) · [第三方版权与源码 / Notices & source](THIRD_PARTY_NOTICES.md) · [许可 / License](LICENSE)
+
+| 公开版本 / Public release | 模拟器 / Emulator | 选择方式 / What to download |
+| --- | --- | --- |
+| [Windows 0.0.5](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5) | VBA-RR v24 | 按系统选一个 EXE，可切换日版和美版。Choose one EXE by Windows version. |
+| [Android 0.1.9](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/android-v0.1.9) | mGBA Libretro | 按游戏地区和界面语言选一个 APK。Choose one APK by game region and UI language. |
+
+安卓版使用 **mGBA © 2013–2026 Jeffrey Pfau** 及贡献者的作品。[MPL 2.0 全文](licenses/MPL-2.0.txt) · [安卓核心对应源码 / Android core source ZIP](https://codeload.github.com/libretro/mgba/zip/0756cfb071bf1031b60777cfa02efa360a015c32)
+
+[试用版操作差异 / Preview notes](docs/Preview.md) 介绍尚未发布的电脑版 mGBA 和安卓新功能。下载上表中的版本请按对应的公开版说明操作。The preview features are separate from the public downloads.
+
+## Windows 0.0.5
 
 | Windows x64 | 下载 / Download | 支持的游戏地区 / Regions |
 | --- | --- | --- |
@@ -12,7 +23,7 @@
 
 ## 中文
 
-两个 EXE 都能切换日版和美版，支持红宝石、蓝宝石、绿宝石、火红、叶绿。界面可选中文或英文。无需激活码，仅限个人非商业使用。
+两个 EXE 都能切换日版和美版，支持红宝石、蓝宝石、绿宝石、火红、叶绿。界面可选中文或英文。
 
 ### 选择下载
 
@@ -29,9 +40,11 @@ Windows 10 / 11 64 位用户下载标准版。Windows 7 SP1 64 位用户下载�
 - 野生刷闪 · 甜甜香气　站在可遇敌的位置，打开队伍菜单，把光标放在「甜甜香气」上，先别按 A。
 - 野生刷闪 · 钓鱼　将钓竿登记到 SELECT，面朝水格，先别甩竿。119 号道路刷丑丑鱼时，如果日志提示「普通钓点」，换一个水格再读。
 - 定点刷闪　打开「全部定点目标与刷法」，双击目标查看站位图。红宝石和蓝宝石刷御三家时，在 101 号道路面对博士的背包，先别按 A。需要重启换种子时，先在背包旁用游戏菜单保存。
-- 孵蛋刷闪　按「查看孵蛋站位图与刷法」准备亲代和队伍空位。绿宝石从生蛋前开始时，先选择生蛋目标，等领取预测表出现后再选择领取目标。
+- 孵蛋刷闪　先寄存两只可以生蛋的宝可梦，队伍留一个空位。点「查看孵蛋站位图与刷法」确认站位。
+  - 绿宝石　想刷闪光时，请在爷爷还没有蛋时开始。在 117 号道路栅栏缺口下方下车，关菜单，点「读取当前位置」。先选生蛋目标并点击「刷选中目标」，生成蛋后再从新列表选取领取目标。
+  - 红宝石、蓝宝石、火红、叶绿　先看爷爷有没有蛋。有蛋时紧挨着站在他正下方，面朝他，别按 A，点「读取当前位置」。没有蛋时，按站位图在培育屋外的路上站好，关菜单，点「读取当前位置」。工具会自动走路等蛋并列出领取目标。
 
-保持对应画面，点击「读取当前位置」。可勾选「仅闪光」并设置筛选条件。需要调整时点「按条件重新筛选」。选中预测表里的一行，点击「刷选中目标」。执行期间请勿操作模拟器。
+野生和定点刷闪请保持对应画面，点击「读取当前位置」。可勾选「仅闪光」并设置筛选条件，调整后点「按条件重新筛选」。选中预测表里的一行，点击「刷选中目标」。执行期间请勿操作模拟器。
 
 表里 ID 从新游戏开始。打开「表里 ID」页，设置目标 ID、主角名和性别，点击「开始刷取」。无需导入原来的存档。
 
@@ -47,7 +60,7 @@ Windows 10 / 11 64 位用户下载标准版。Windows 7 SP1 64 位用户下载�
 
 ## English
 
-Both executables support Japanese and US copies of Ruby, Sapphire, Emerald, FireRed and LeafGreen. The interface is available in English and Chinese. No activation code is required. Personal, non-commercial use only.
+Both executables support Japanese and US copies of Ruby, Sapphire, Emerald, FireRed and LeafGreen. The interface is available in English and Chinese.
 
 ### Choose a download
 
@@ -64,9 +77,11 @@ Download the standard edition for 64-bit Windows 10 or 11, or the compatibility 
 - Wild shiny · Sweet Scent — Stand where encounters are possible. Highlight Sweet Scent in the party menu without pressing A.
 - Wild shiny · Fishing — Register a rod to SELECT. Face the water and wait before casting. For Feebas on Route 119, try another tile if the log reports a regular fishing tile.
 - Static shiny — Double-click an entry in the target guide to see the required position. For Ruby and Sapphire starters, face Professor Birch’s bag on Route 101 without pressing A. Save in game beside the bag before using the restart and reseed option.
-- Breeding — Use Breeding guide & positions to check parent and party requirements. In Emerald, when starting before an egg is generated, choose the generation target first and the pickup target second.
+- Breeding — Deposit compatible parents and leave a party slot free. Open Breeding guide & positions for the current game.
+  - Emerald — To hunt a shiny, start before an egg is ready. Dismount below the fence gap on Route 117, close the menu and click Read current position. Choose a generation target, click Hunt selected target, then choose a pickup target from the new list.
+  - Ruby, Sapphire, FireRed and LeafGreen — If an egg is ready, stand immediately below the man, face him and click Read current position without pressing A. Otherwise, stand on foot on the path shown in the guide, close the menu and click Read current position. The tool walks until an egg is ready and lists pickup targets.
 
-Keep the game on the indicated screen and click Read current position. Set Shiny only and any other filters. Click Filter again after changing conditions. Select a prediction and click Hunt selected target. Leave the emulator alone during the hunt.
+For wild and static hunts, stay on the indicated screen and click Read current position. Set Shiny only and any other filters. Click Filter again after changing conditions. Select a prediction and click Hunt selected target. Leave the emulator alone during the hunt.
 
 Trainer ID starts a new game. Set the Trainer ID, Secret ID, player name and gender, then click Start. No existing save is needed.
 
@@ -92,6 +107,6 @@ py -3 -m unittest discover -s us/tests -t us
 
 ## 使用范围 / Scope
 
-[个人非商业使用许可](LICENSE)适用于 Shiny Pilot 的原创代码和文档。第三方组件保留各自的许可。项目与任天堂、Game Freak 及 The Pokémon Company 无隶属关系。
+[个人非商业使用许可](LICENSE)适用于 Shiny Pilot 的原创代码和文档。[第三方组件](THIRD_PARTY_NOTICES.md)保留各自的许可和源码使用权。项目与任天堂、Game Freak 及 The Pokémon Company 无隶属关系。
 
-The [personal non-commercial license](LICENSE) covers Shiny Pilot’s original code and documentation. Third-party components retain their own licenses. This project is unaffiliated with Nintendo, Game Freak or The Pokémon Company.
+The [personal non-commercial license](LICENSE) covers Shiny Pilot’s original code and documentation. The [third-party licenses and source rights](THIRD_PARTY_NOTICES.md) remain in effect. This project is unaffiliated with Nintendo, Game Freak or The Pokémon Company.
