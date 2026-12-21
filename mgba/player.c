@@ -17,6 +17,7 @@
 #include "lauxlib.h"
 extern void pilot_clock(int64_t);
 extern unsigned pilot_read(unsigned);
+#include "roamer.h"
 
 #define SAVE_SIZE 131072
 static HWND win;
@@ -97,16 +98,84 @@ static void binding(int i){
  swprintf(label,256,L"%hs\t%ls",names[i],keyname);
  ModifyMenuW(GetSubMenu(GetMenu(win),1),100+i,MF_BYCOMMAND|MF_STRING,100+i,label);
 }
+/* A single optional strip below the viewport. No bridge commands, disk
+ * polling or frame stepping. Destroy both timer and control when disabled. */
+#define TRACK_ROAMER 40205
+static HWND tracker;
+static HFONT trackerFont;
+static int sameRoute;
+static int trackHeight(int height) { return tracker && height >= 100 ? 54 : 0; }
+static void refreshTracker(HWND h){
+ RECT r;GetClientRect(h,&r);
+ wchar_t text[192],old[192];
+ int same=0;
+ if(bridge&&!passive)wcscpy(text,L"自动操作结束后恢复游走追踪");
+ else same=roamerText(code,text,192,r.right<480);
+ GetWindowTextW(tracker,old,192);
+ if(sameRoute!=same||wcscmp(old,text)){
+  sameRoute=same;SetWindowTextW(tracker,text);
+  InvalidateRect(tracker,NULL,FALSE);
+ }
+}
+static void layoutTracker(HWND h){
+ RECT r;GetClientRect(h,&r);
+ int height=trackHeight(r.bottom);
+ MoveWindow(tracker,0,r.bottom-height,r.right,height,TRUE);
+ refreshTracker(h);
+}
+static void toggleTracker(HWND h){
+ if(tracker){
+  KillTimer(h,TRACK_ROAMER);
+  DestroyWindow(tracker);tracker=NULL;
+  DeleteObject(trackerFont);trackerFont=NULL;
+ }else{
+  tracker=CreateWindowW(L"STATIC",L"",WS_CHILD|WS_VISIBLE|SS_OWNERDRAW,
+      0,0,0,0,h,(HMENU)(INT_PTR)TRACK_ROAMER,GetModuleHandleW(NULL),NULL);
+  if(!tracker)return;
+  trackerFont=CreateFontW(-15,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+     OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Microsoft YaHei UI");
+  layoutTracker(h);
+  SetTimer(h,TRACK_ROAMER,250,NULL);
+ }
+ CheckMenuItem(GetSubMenu(GetMenu(h),0),TRACK_ROAMER,MF_BYCOMMAND|(tracker?MF_CHECKED:MF_UNCHECKED));
+ InvalidateRect(h,NULL,TRUE);
+}
 static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
  switch(m){
  case WM_APP+69:return (!bridge||passive)&&flush_save();
+ case WM_TIMER:
+  if(w==TRACK_ROAMER&&tracker&&!IsIconic(h))refreshTracker(h);
+  break;
+ case WM_DRAWITEM:
+  if(w==TRACK_ROAMER){
+   DRAWITEMSTRUCT *item=(DRAWITEMSTRUCT*)l;
+   HDC dc=item->hDC;RECT r=item->rcItem;
+   int state=SaveDC(dc);
+   SetDCBrushColor(dc,sameRoute?RGB(215,246,232):RGB(238,243,250));
+   FillRect(dc,&r,(HBRUSH)GetStockObject(DC_BRUSH));
+   SetBkMode(dc,TRANSPARENT);SetTextColor(dc,sameRoute?RGB(0,94,60):RGB(31,52,83));
+   SelectObject(dc,trackerFont);
+   wchar_t text[192];GetWindowTextW(item->hwndItem,text,192);
+   wchar_t *detail=wcsstr(text,L"\r\n");
+   UINT flags=DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX;
+   if(detail){
+    *detail=0;
+    RECT row=r;row.top=r.bottom/2-1;row.bottom-=3;
+    DrawTextW(dc,detail+2,-1,&row,flags);
+    r.top+=3;r.bottom=r.bottom/2+1;
+   }
+   DrawTextW(dc,text,-1,&r,flags);
+   RestoreDC(dc,state);return TRUE;
+  }
+  break;
  case WM_PAINT:{
   PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);RECT r;GetClientRect(h,&r);
+  r.bottom-=trackHeight(r.bottom);
   int a=r.right,b=r.bottom;if(2*a>3*b)a=b*3/2;else b=a*2/3;
   if(ps.fErase)FillRect(dc,&r,(HBRUSH)GetStockObject(BLACK_BRUSH));
   StretchDIBits(dc,(r.right-a)/2,(r.bottom-b)/2,a,b,0,0,240,160,pixels,&bi,DIB_RGB_COLORS,SRCCOPY);EndPaint(h,&ps);return 0;
  }
- case WM_SIZE:InvalidateRect(h,NULL,TRUE);return 0;
+ case WM_SIZE:if(tracker)layoutTracker(h);InvalidateRect(h,NULL,TRUE);return 0;
  case WM_CLOSE:closing=1;return 0;
  case WM_KILLFOCUS:keys=0;fastkey=0;break;
  case WM_KEYDOWN:case WM_KEYUP:{
@@ -118,6 +187,7 @@ static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
  }
  case WM_COMMAND:{
   int id=LOWORD(w);
+  if(id==TRACK_ROAMER){toggleTracker(h);return 0;}
   if(id==40204){export_request(h);return 0;}
   if(id==40467){if(bridge)stop=1;begin=1;paused=0;}
   if(id==40468){stop=1;paused=0;keys=joy=0;fastkey=0;}
@@ -309,18 +379,20 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE prev,LPWSTR arg,int show){
  HMENU menu=CreateMenu(),opts=CreatePopupMenu(),map=CreatePopupMenu();
  AppendMenuW(opts,MF_STRING,40201,L"暂停 / 继续\tP");AppendMenuW(opts,MF_STRING,40202,L"操作说明");
  AppendMenuW(opts,MF_STRING,40204,L"导出存档…");
+ AppendMenuW(opts,MF_STRING,TRACK_ROAMER,L"游走追踪");
  AppendMenuW(opts,MF_STRING|MF_CHECKED,40203,L"游戏声音");openAudio();
  AppendMenuW(opts,MF_STRING,40468,L"停止自动操作");
  AppendMenuW(menu,MF_POPUP,(UINT_PTR)opts,L"游戏");AppendMenuW(menu,MF_POPUP,(UINT_PTR)map,L"键位");
  for(int i=0;i<12;i++)if(names[i][0])AppendMenuW(map,MF_STRING,100+i,L"");
  RECT rect={0,0,720,480};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,TRUE);
  bi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);bi.bmiHeader.biWidth=240;bi.bmiHeader.biHeight=-160;bi.bmiHeader.biPlanes=1;bi.bmiHeader.biBitCount=32;
- win=CreateWindowW(wc.lpszClassName,L"mGBA",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,NULL,menu,inst,NULL);
+ win=CreateWindowW(wc.lpszClassName,L"mGBA",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,NULL,menu,inst,NULL);
  if(!win)return 9;
  for(int i=0;i<12;i++)if(names[i][0])binding(i);
  title();ShowWindow(win,hidden?SW_SHOWNOACTIVATE:SW_SHOWNORMAL);
  LARGE_INTEGER fr;QueryPerformanceFrequency(&fr);freq=fr.QuadPart;timeBeginPeriod(1);
  while(!closing){pump();if(begin)runbridge();else{stop=0;step(1);}}
  flush_save();if(saveLock!=INVALID_HANDLE_VALUE)CloseHandle(saveLock);
+ if(tracker)toggleTracker(win);
  closeAudio();timeEndPeriod(1);DestroyWindow(win);retro_unload_game();retro_deinit();free(rom);return 0;
 }

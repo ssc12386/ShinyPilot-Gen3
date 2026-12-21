@@ -99,11 +99,15 @@ def main():
         if args.core_source:
             with zipfile.ZipFile(args.core_source) as bundle:
                 sources = {n.split('/', 1)[-1] for n in bundle.namelist()}
-                required = {'build_core.py', 'player.c', 'mgba-0.10.5/src/platform/libretro/libretro.c',
+                required = {'build_core.py', 'player.c', 'roamer.h', 'mgba-0.10.5/src/platform/libretro/libretro.c',
                             'mgba-0.10.5/src/platform/libretro/rtc.inc', 'mgba-0.10.5/src/third-party/blip_buf/blip_buf.c'}
                 if not required <= sources or any(Path(n).suffix.lower() in
                         {'.gba', '.gb', '.gbc', '.sav', '.sgm', '.exe', '.dll', '.key', '.pem'} for n in sources):
                     cli.error('Check the mGBA source archive')
+                for name in ('player.c', 'roamer.h'):
+                    matches = [p for p in bundle.namelist() if p.split('/', 1)[-1] == name]
+                    if len(matches) != 1 or bundle.read(matches[0]) != (BASE / 'mgba' / name).read_bytes():
+                        cli.error('Player source does not match this checkout: ' + name)
             paths['sources/' + args.core_source.name] = args.core_source
     if not args.local_games:
         for name in paths:

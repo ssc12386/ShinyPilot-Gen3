@@ -10,7 +10,7 @@ The [Shiny Pilot license](LICENSE) applies only to the author's own code and doc
 
 **mGBA © 2013–2022 Jeffrey Pfau** · [上游项目 / Upstream](https://github.com/mgba-emu/mgba/tree/0.10.5) · [MPL 2.0](licenses/MPL-2.0.txt)
 
-**[下载修改后的 Windows 核心源码 ZIP / Modified Windows core source](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip)** · [编译、重新链接和替换 / Build, relink and replace](mgba/README.md)
+**[下载修改后的 Windows 核心源码 ZIP / Modified Windows core source](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/ShinyPilot-Gen3-0.0.5-mGBA-Roamer-Core-Source.zip)** · [编译、重新链接和替换 / Build, relink and replace](mgba/README.md)
 
 Windows 7 SP1、10 和 11 两款 x64 包的日版和美版共用同一套核心。每份 EXE 均附带对应源码包，首次启动后可在解包目录的 `sources` 文件夹找到。代码基于 0.10.5，在 [libretro.c](mgba/modified/libretro.c) 末尾引入 [rtc.inc](mgba/rtc.inc)，增加临时模拟时钟设置和只读内存访问。上述两个文件及其他 MPL 覆盖的代码均按 MPL 2.0 提供。
 
@@ -19,7 +19,7 @@ Both Windows packages use the same DLL for JP and US. The DLL adds temporary emu
 | Windows 文件 / File | SHA-256 |
 | --- | --- |
 | `mgba_libretro.dll` | `6a94ea8c38523403426dc4b0bd283fbb11227e66d3c6824a94059865f7c47e0f` |
-| `pilot-mgba.exe` | `4568456a60efa4a7ea94db3dc9ada5f59fe3a1d3b5bbc958ee4f6a4f26a5732a` |
+| `pilot-mgba.exe` | `24f31558319d3a01a3546e18595dad4546fcf8f0d4ddbbbe1e934bec7e6fe6bb` |
 
 - **blip_buf** © 2003–2009 Shay Green. [LGPL 2.1](licenses/LGPL-2.1.txt) or later. Corresponding library and relinkable work sources are included. [GPL v2](licenses/GPL-2.0.txt).
 - **inih** © 2009–2020 Ben Hoyt. [BSD 3-Clause](licenses/inih-BSD-3-Clause.txt).

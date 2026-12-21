@@ -1,5 +1,5 @@
 Shiny Pilot Gen 3 · Windows 0.0.5 mGBA
-https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba-roamer
 
 English
 
@@ -22,6 +22,12 @@ Hunt
 For wild and static encounters, click 读取当前位置 (Read position). Adjust filters with 按条件重新筛选. Select a prediction and click 刷选中目标 (Hunt selected target). Leave the game window open and avoid pressing game keys until control returns.
 
 When available, 重启换种子 restarts once. Select 未找到目标时自动重启换种子 to retry until a match appears or you click 停止. Ruby and Sapphire temporarily advance the emulated clock on restart. Save at the target first.
+
+Roamer tracking
+
+In the emulator, toggle 游戏 → 游走追踪. Return to the map to see the roaming Pokémon's route and your location. Green 已同路 means the maps match. Stay on that route and try an encounter. Changing maps may move the roamer. Toggle the same menu item to hide the display.
+
+Tracking only reads the running game. Movement and capture are manual. Widen the window for level, HP, encounter IVs (HP/Atk/Def/SpA/SpD/Spe) and PID. Due to the original roamer glitch, encounter IVs in Ruby, Sapphire, FireRed and LeafGreen may differ from the generated IVs in the prediction table.
 
 Saves and updates
 

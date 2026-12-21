@@ -2,7 +2,7 @@
 
 [中文操作说明](#中文) · [English guide](#english) · [Android](docs/Android.md) · [第三方版权及源码](THIRD_PARTY_NOTICES.md) · [License](LICENSE)
 
-## Windows 0.0.5 · mGBA 0.10.5
+## Windows 0.0.5 · mGBA 0.10.5 · 游走追踪 / Roamer tracking
 
 **按系统选一个 EXE。** 两个版本都支持日版和美版红宝石、蓝宝石、绿宝石、火红、叶绿。界面为简体中文。请自备游戏和存档。
 
@@ -10,13 +10,13 @@
 
 | 系统 / System | 下载 / Download |
 | --- | --- |
-| Windows 10 / 11 x64 | [标准版 · Standard EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Win10-11-x64-JP-US.exe) |
-| Windows 7 SP1 x64 | [兼容测试版 · Compatibility EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Win7-SP1-x64-JP-US.exe) |
+| Windows 10 / 11 x64 | [标准版 · Standard EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/ShinyPilot-Gen3-0.0.5-mGBA-Roamer-Win10-11-x64-JP-US.exe) |
+| Windows 7 SP1 x64 | [兼容测试版 · Compatibility EXE](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/ShinyPilot-Gen3-0.0.5-mGBA-Roamer-Win7-SP1-x64-JP-US.exe) |
 | Android 0.1.9 | [四款 APK / Android downloads](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/android-v0.1.9) · [使用说明 / Guide](docs/Android.md) |
 
-[Windows 发布页 / Release](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba) · [校验值 / SHA-256](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/SHA256SUMS.txt)
+[Windows 发布页 / Release](https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba-roamer) · [校验值 / SHA-256](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/SHA256SUMS.txt)
 
-mGBA © 2013–2022 Jeffrey Pfau · [MPL 2.0](licenses/MPL-2.0.txt) · [修改后的 Windows 内核源码 ZIP / Modified core source](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip) · [编译和替换 / Build and replace](mgba/README.md)
+mGBA © 2013–2022 Jeffrey Pfau · [MPL 2.0](licenses/MPL-2.0.txt) · [修改后的 Windows 内核源码 ZIP / Modified core source](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/ShinyPilot-Gen3-0.0.5-mGBA-Roamer-Core-Source.zip) · [编译和替换 / Build and replace](mgba/README.md)
 
 旧版用户请先在游戏里保存并导出 `.sav`。Please export your in-game save before updating.
 
@@ -37,6 +37,12 @@ mGBA © 2013–2022 Jeffrey Pfau · [MPL 2.0](licenses/MPL-2.0.txt) · [修改�
 - **表里 ID**　从新游戏开始。设置目标 ID、名字和性别后点「开始刷取」。请先备份已有进度。
 
 野生和定点刷闪请保持对应画面，点「读取当前位置」。设置筛选条件后点「按条件重新筛选」。从预测表选一行，点「刷选中目标」。执行时不要按游戏键或关闭游戏。命中后在同一窗口继续操作。
+
+### 游走追踪
+
+在 **mGBA 游戏窗口** 勾选 **游戏 → 游走追踪**。游走宝可梦生成后，回到地图就能看到它所在的道路和你的位置。切换地图后位置自动更新。看到绿色「已同路」时，留在这条路上找它。追踪默认关闭，只读取游戏数据，遇敌和捕捉仍需手动操作。
+
+拉宽窗口可以查看等级、剩余 HP、遇敌个体值和 PID。个体值按 HP、攻击、防御、特攻、特防、速度排列。红宝石、蓝宝石、火红、叶绿的原版游走机制会让遇敌个体值与生成时的预测值不同。
 
 ### 重启换种子
 
@@ -73,6 +79,12 @@ The Windows interface is in Simplified Chinese. Both executables support Japanes
 For wild and static encounters, click 读取当前位置 (Read position). Adjust filters with 按条件重新筛选. Select a prediction and click 刷选中目标 (Hunt selected target). Leave the game window open and avoid pressing game keys until control returns.
 
 When available, 重启换种子 restarts once. Select 未找到目标时自动重启换种子 to retry until a match appears or you click 停止. Ruby and Sapphire temporarily advance the emulated clock on restart. Save at the target first.
+
+### Roamer tracking
+
+In the **mGBA game window**, toggle **游戏 → 游走追踪**. Once a roamer is active, return to the map to see its route and your location. Changing maps refreshes the display. Green **已同路** means you are on the same map. Stay on that route and try an encounter. Tracking is read-only and off by default. Encounters and capture are manual.
+
+Widen the window for level, remaining HP, encounter IVs (HP/Atk/Def/SpA/SpD/Spe) and PID. The original roamer glitch in Ruby, Sapphire, FireRed and LeafGreen can cause encounter IVs to differ from the generated values in the prediction table.
 
 ### Saves and updates
 

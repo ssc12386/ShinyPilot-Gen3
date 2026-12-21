@@ -42,7 +42,7 @@ USER_TIP = {
     "johto_starter": L("种类由你站在哪颗球前决定（菊草叶 / 火球鼠 / 小锯鳄）。", "The species depends on which ball you stand in front of (Chikorita / Cyndaquil / Totodile)."),
     "kecleon": L("对它按 A 后用得文观测镜让它现形。", "Press A on it, then use the Devon Scope to reveal it."),
     "roamer": L("交出蓝宝石后对话结束时生成，种类由你的御三家决定：妙蛙种子→炎帝，杰尼龟→雷公，小火龙→水君。"
-              "刷到后要去关都的野外遇到它。第三世代游走宝可梦实际遇到时，只有 HP 和攻击的个体值和列表一致。", "Generated when the conversation after handing over the Sapphire ends; the species depends on your starter: Bulbasaur → Entei, Squirtle → Raikou, Charmander → Suicune. After the hit you still have to meet it in the wild in Kanto. When a Gen 3 roamer is actually encountered, only its HP and Attack IVs match the list."),
+              "命中后在模拟器点「游戏 → 游走追踪」。显示「已同路」时留在这条路上找它。遇敌时 HP 个体值不变，攻击为 0～7，其余四项为 0。", "Bulbasaur gives Entei, Squirtle gives Raikou and Charmander gives Suicune after the Sapphire handover. Enable 游戏 → 游走追踪 in the player. Stay on the route when 已同路 appears. Encounter IVs retain only HP and the lowest three Attack bits."),
 }
 
 

@@ -56,7 +56,7 @@ def main():
         raise SystemExit('Review the libretro changes before packaging')
     shutil.copyfile(HERE / 'modified/libretro.c', lib / 'libretro.c')
     shutil.copyfile(HERE / 'rtc.inc', lib / 'rtc.inc')
-    for name in ('player.c', 'build_core.py', 'README.md'):
+    for name in ('player.c', 'roamer.h', 'build_core.py', 'README.md'):
         shutil.copyfile(HERE / name, dest / name)
     for name in ('MPL-2.0.txt', 'LGPL-2.1.txt', 'GPL-2.0.txt', 'mgba-windows.txt',
                  'inih-BSD-3-Clause.txt', 'Lua-5.1.5.txt', 'Windows-mGBA.txt'):

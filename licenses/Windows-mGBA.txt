@@ -16,8 +16,8 @@ under BSD 3-Clause. The separate player uses Lua 5.1.5 © 1994–2012 Lua.org,
 PUC-Rio, under the MIT license. See the accompanying license texts.
 
 源码 / Source
-https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba
-https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/tag/v0.0.5-mgba-roamer
+https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/ShinyPilot-Gen3-0.0.5-mGBA-Roamer-Core-Source.zip
 
 每份 Windows 程序内也包含同一份源码，首次启动解包后可在 sources 目录取得。
 核心可独立重建和替换。操作步骤见源码包 README.md。更新前请备份自编译的 DLL。

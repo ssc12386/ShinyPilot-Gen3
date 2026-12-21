@@ -237,8 +237,8 @@ target("roamer", name=L("游走三兽（雷公/炎帝/水君）", "Roaming beast
        how=L("背包里有蓝宝石且还没交给 Celio：站在 Celio 正下方一格，按 ↑ 面朝他，不要按 A。", "With the Sapphire in the bag and not yet given to Celio: stand one tile below Celio, press ↑ to face him, do not press A."),
        need=[(0x2DC, 1, L("还没找回蓝宝石", "The Sapphire has not been recovered yet"))],
        note=L("交出蓝宝石后的对话结束时生成（种类由御三家决定：妙蛙种子→炎帝，杰尼龟→雷公，小火龙→水君）。"
-            "只有还没交蓝宝石的存档能刷，交过就不能再刷；刷到后要在关都野外遇到它。"
-            "注意：第三世代游走兽有已知问题，实际遇到时个体值只有 HP 和攻击是正常的，表里显示的是生成时的个体值。", "Generated when the conversation after handing over the Sapphire ends (the species depends on your starter: Bulbasaur → Entei, Squirtle → Raikou, Charmander → Suicune). Only a save that has not handed over the Sapphire can be used; once handed over it cannot be hunted again. After the hit you still have to meet it in the wild in Kanto. Note: Gen 3 roamers have a known bug: when actually encountered only the HP and Attack IVs are correct; the table shows the IVs at generation."))
+            "交过蓝宝石就不能再刷。命中后在模拟器点「游戏 → 游走追踪」。"
+            "预测表显示生成时的个体值。实际遇敌时 HP 不变，攻击为原值除以 8 的余数，其余四项为 0。", "Use a save from before handing over the Sapphire. The conversation generates Entei for Bulbasaur, Raikou for Squirtle or Suicune for Charmander. Enable 游戏 → 游走追踪 in the player. The table shows generated IVs. Encounters retain HP and only the lowest three Attack IV bits."))
 
 # Prize Pokemon: menu index, species, level per game (pret CeladonCity_GameCorner_PrizeRoom).
 PRIZES = {"BPRE": [(63, 9), (35, 8), (147, 18), (123, 25), (137, 26)],
@@ -277,8 +277,8 @@ for _key, _species, _cn, _en, _move in (
            where=L("未白镇，主角家一楼", "Littleroot Town, downstairs in your house"),
            how=L("通关后看电视，等妈妈问起颜色。红色和蓝色两个选项都出现时停手，回到工具点「读取当前位置」。",
                  "After the Hall of Fame, watch TV at home. When Mom asks about the color and both choices appear, leave the menu open and click Read current position."),
-           need=[], note=L("工具按目标选色。红色是拉帝亚斯，蓝色是拉帝欧斯。命中后去丰缘野外遇到并捕捉它。",
-                           "The tool selects red for Latias or blue for Latios. After the hit, find and catch the roamer in Hoenn."))
+           need=[], note=L("红色是拉帝亚斯，蓝色是拉帝欧斯。工具会自动选色。命中后在模拟器点「游戏 → 游走追踪」，显示「已同路」时留在这条路上找它。",
+                           "The tool selects red for Latias or blue for Latios. After the hit, enable 游戏 → 游走追踪 in the player. Stay on the route when 已同路 appears."))
 
 
 ISLAND_KEYS = ("mew", "latias", "latios", "lugia_e", "hooh_e", "deoxys_e")

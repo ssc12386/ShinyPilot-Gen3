@@ -1,6 +1,10 @@
 # Windows mGBA 0.10.5 · 源码与构建 / Building from source
 
-[下载本版核心源码 ZIP / Download the offline source bundle](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba/ShinyPilot-Gen3-0.0.5-mGBA-Core-Source.zip)
+[下载游走追踪版对应源码 / Download the matching source bundle](https://github.com/ssc12386/ShinyPilot-Gen3/releases/download/v0.0.5-mgba-roamer/ShinyPilot-Gen3-0.0.5-mGBA-Roamer-Core-Source.zip)
+
+独立播放器通过 `player.c` 和 `roamer.h` 实现游走追踪。EXE 解包后的 `sources/` 中也包含同一份源码包。
+
+The separate player implements roamer tracking in `player.c` and `roamer.h`. The same archive is included under `sources/` after extraction.
 
 源码包包含本次 Windows x64 构建使用的 mGBA 0.10.5 源码、编译配置、修改后的 Libretro 接口、blip_buf、inih、独立播放器及 Lua 5.1.5。不需要游戏文件。两个 Windows 包、日版和美版使用同一组内核与播放器。APK 使用另一套上游版本。
 
